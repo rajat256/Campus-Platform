@@ -1,0 +1,202 @@
+import bcrypt from 'bcryptjs'
+import User from '../models/User.js'
+import Department from '../models/Department.js'
+import StudentProfile from '../models/StudentProfile.js'
+import AuditLog from '../models/AuditLog.js'
+import { isDatabaseConnected } from '../config/db.js'
+import { store, createId } from '../store.js'
+import { getAdminDashboardStats } from '../services/analyticsService.js'
+import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+
+export async function getDashboard(_req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      return successResponse(res, {
+        stats: {
+          totalUsers: store.users.length,
+          totalStudents: store.users.filter((u) => u.role === 'student').length,
+          totalOfficers: store.users.filter((u) => u.role === 'placement_officer').length,
+          totalAdmins: store.users.filter((u) => u.role === 'admin').length,
+          activeUsers: store.users.length,
+          inactiveUsers: 0,
+          totalDepartments: store.departments.length,
+          totalCompanies: store.companies.length
+        }
+      })
+    }
+
+    const stats = await getAdminDashboardStats()
+    return successResponse(res, { stats })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getUsers(req, res, next) {
+  try {
+    const { role, search, page = 1, limit = 10 } = req.query
+
+    if (!isDatabaseConnected()) {
+      let filtered = store.users.map((u) => {
+        const safe = { ...u }
+        delete safe.passwordHash
+        return safe
+      })
+      if (role) filtered = filtered.filter((u) => u.role === role)
+      if (search) filtered = filtered.filter((u) => u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase()))
+      return paginatedResponse(res, filtered, page, limit, filtered.length)
+    }
+
+    const filter = {}
+    if (role) filter.role = role
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } }
+      ]
+    }
+
+    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
+    const [users, total] = await Promise.all([
+      User.find(filter).select('-passwordHash').sort({ createdAt: -1 }).skip(skip).limit(parseInt(limit, 10)),
+      User.countDocuments(filter)
+    ])
+
+    return paginatedResponse(res, users, page, limit, total)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function updateUserStatus(req, res, next) {
+  try {
+    const { isActive } = req.body
+
+    if (!isDatabaseConnected()) {
+      const user = store.users.find((u) => (u._id || u.id) === req.params.id)
+      if (user) user.isActive = Boolean(isActive)
+      return successResponse(res, { user }, 'User status updated')
+    }
+
+    const user = await User.findById(req.params.id)
+    if (!user) throw new AppError('User not found.', 404)
+    user.isActive = Boolean(isActive)
+    await user.save()
+
+    return successResponse(res, { user }, `User account ${user.isActive ? 'activated' : 'deactivated'}.`)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function createOfficerAccount(req, res, next) {
+  try {
+    const { name, email, password, phone } = req.body
+
+    if (!isDatabaseConnected()) {
+      const salt = await bcrypt.genSalt(10)
+      const passwordHash = await bcrypt.hash(password, salt)
+      const id = createId('officer')
+      const officer = {
+        _id: id,
+        id,
+        name: name.trim(),
+        email: email.toLowerCase().trim(),
+        passwordHash,
+        role: 'placement_officer',
+        phone: phone || '',
+        isActive: true
+      }
+      store.users.push(officer)
+      const safe = { ...officer }
+      delete safe.passwordHash
+      return successResponse(res, { user: safe }, 'Officer provisioned successfully', 201)
+    }
+
+    const existing = await User.findOne({ email: email.toLowerCase().trim() })
+    if (existing) throw new AppError('A user with this email already exists.', 409)
+
+    const salt = await bcrypt.genSalt(10)
+    const passwordHash = await bcrypt.hash(password, salt)
+
+    const officer = await User.create({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      passwordHash,
+      role: 'placement_officer',
+      phone: phone?.trim() || '',
+      isActive: true,
+      isEmailVerified: true
+    })
+
+    const safe = officer.toObject()
+    delete safe.passwordHash
+    return successResponse(res, { user: safe }, 'Placement officer account provisioned successfully', 201)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getDepartments(_req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      return successResponse(res, { departments: store.departments })
+    }
+    const departments = await Department.find().sort({ name: 1 })
+    return successResponse(res, { departments })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function createDepartment(req, res, next) {
+  try {
+    const { name, code, description } = req.body
+
+    if (!isDatabaseConnected()) {
+      const dept = {
+        _id: createId('dept'),
+        id: createId('dept'),
+        name: name.trim(),
+        code: code.toUpperCase().trim(),
+        description: description || '',
+        isActive: true
+      }
+      store.departments.push(dept)
+      return successResponse(res, { department: dept }, 'Department created successfully', 201)
+    }
+
+    const department = await Department.create({
+      name: name.trim(),
+      code: code.toUpperCase().trim(),
+      description: description?.trim() || '',
+      isActive: true
+    })
+
+    return successResponse(res, { department }, 'Department created successfully', 201)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getAuditLogs(req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      return paginatedResponse(res, store.auditLogs, 1, 20, store.auditLogs.length)
+    }
+    const logs = await AuditLog.find().populate('performedBy', 'name email role').sort({ createdAt: -1 }).limit(20)
+    return paginatedResponse(res, logs, 1, 20, logs.length)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export default {
+  getDashboard,
+  getUsers,
+  updateUserStatus,
+  createOfficerAccount,
+  getDepartments,
+  createDepartment,
+  getAuditLogs
+}

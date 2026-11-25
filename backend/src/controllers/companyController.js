@@ -1,0 +1,150 @@
+import Company from '../models/Company.js'
+import PlacementDrive from '../models/PlacementDrive.js'
+import { isDatabaseConnected } from '../config/db.js'
+import { store, createId } from '../store.js'
+import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+
+export async function getCompanies(req, res, next) {
+  try {
+    const { search, page = 1, limit = 10, industry } = req.query
+
+    if (!isDatabaseConnected()) {
+      let filtered = store.companies
+      if (industry) filtered = filtered.filter((c) => c.industry === industry)
+      if (search) {
+        filtered = filtered.filter((c) =>
+          c.name.toLowerCase().includes(search.toLowerCase()) ||
+          c.industry.toLowerCase().includes(search.toLowerCase())
+        )
+      }
+      return paginatedResponse(res, filtered, page, limit, filtered.length)
+    }
+
+    const filter = { isActive: true }
+    if (industry) filter.industry = industry
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { industry: { $regex: search, $options: 'i' } }
+      ]
+    }
+
+    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
+    const [companies, total] = await Promise.all([
+      Company.find(filter).sort({ name: 1 }).skip(skip).limit(parseInt(limit, 10)),
+      Company.countDocuments(filter)
+    ])
+
+    return paginatedResponse(res, companies, page, limit, total)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getCompanyById(req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      const company = store.companies.find((c) => (c._id || c.id) === req.params.id)
+      if (!company) throw new AppError('Company not found.', 404)
+      const drives = store.drives.filter((d) => (d.company?._id || d.company?.id) === (company._id || company.id))
+      return successResponse(res, { company, drives })
+    }
+
+    const company = await Company.findById(req.params.id)
+    if (!company) throw new AppError('Company not found.', 404)
+
+    const drives = await PlacementDrive.find({ company: company._id }).sort({ createdAt: -1 })
+    return successResponse(res, { company, drives })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function createCompany(req, res, next) {
+  try {
+    const { name, description, website, industry, headquarters, tier, contacts } = req.body
+
+    if (!isDatabaseConnected()) {
+      const newComp = {
+        _id: createId('comp'),
+        id: createId('comp'),
+        name: name.trim(),
+        description: description || '',
+        website: website || '',
+        industry: industry || 'Technology',
+        headquarters: headquarters || 'India',
+        tier: tier || 'Tier 1',
+        contacts: contacts || [],
+        isActive: true
+      }
+      store.companies.push(newComp)
+      return successResponse(res, { company: newComp }, 'Company created successfully', 201)
+    }
+
+    const existing = await Company.findOne({ name: name.trim() })
+    if (existing) throw new AppError('A company with this name already exists.', 409)
+
+    const company = await Company.create({
+      name: name.trim(),
+      description,
+      website,
+      industry: industry || 'Technology',
+      headquarters,
+      tier: tier || 'Tier 1',
+      contacts: contacts || [],
+      createdBy: req.user._id,
+      isActive: true
+    })
+
+    return successResponse(res, { company }, 'Company created successfully', 201)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function updateCompany(req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      const company = store.companies.find((c) => (c._id || c.id) === req.params.id)
+      if (!company) throw new AppError('Company not found.', 404)
+      Object.assign(company, req.body)
+      return successResponse(res, { company }, 'Company updated successfully')
+    }
+
+    const company = await Company.findById(req.params.id)
+    if (!company) throw new AppError('Company not found.', 404)
+    Object.assign(company, req.body)
+    await company.save()
+
+    return successResponse(res, { company }, 'Company updated successfully')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function deleteCompany(req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      const company = store.companies.find((c) => (c._id || c.id) === req.params.id)
+      if (company) company.isActive = false
+      return successResponse(res, null, 'Company deactivated')
+    }
+
+    const company = await Company.findById(req.params.id)
+    if (!company) throw new AppError('Company not found.', 404)
+    company.isActive = false
+    await company.save()
+
+    return successResponse(res, null, 'Company deactivated')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export default {
+  getCompanies,
+  getCompanyById,
+  createCompany,
+  updateCompany,
+  deleteCompany
+}

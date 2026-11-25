@@ -1,0 +1,201 @@
+import { createHash } from 'node:crypto'
+import AttendanceSession from '../models/AttendanceSession.js'
+import StudentProfile from '../models/StudentProfile.js'
+import { isDatabaseConnected } from '../config/db.js'
+import { store, createId } from '../store.js'
+import { AppError, successResponse } from '../utils/apiResponse.js'
+
+const hashCode = (code) => createHash('sha256').update(String(code).trim().toUpperCase()).digest('hex')
+
+export async function listOpenSessions(req, res, next) {
+  try {
+    const now = new Date()
+    const userId = req.user._id || req.user.id
+    if (!isDatabaseConnected()) {
+      const sessions = (store.attendanceSessions || [])
+        .filter((session) => (
+          req.user.role === 'student'
+            ? new Date(session.closesAt) > now
+            : req.user.role === 'admin' || (session.createdBy?._id || session.createdBy) === userId
+        ))
+        .map((session) => ({
+          _id: session._id,
+          title: session.title,
+          sessionDate: session.sessionDate,
+          closesAt: session.closesAt,
+          attendanceCount: session.attendance?.length || 0
+        }))
+      return successResponse(res, { sessions })
+    }
+
+    const filter = req.user.role === 'student' ? { closesAt: { $gt: now } } : {}
+    if (req.user.role === 'placement_officer') filter.createdBy = userId
+    const sessions = await AttendanceSession.find(filter)
+      .select('title sessionDate closesAt attendance')
+      .sort({ sessionDate: -1 })
+      .lean()
+    return successResponse(res, {
+      sessions: sessions.map((session) => ({
+        _id: session._id,
+        title: session.title,
+        sessionDate: session.sessionDate,
+        closesAt: session.closesAt,
+        attendanceCount: session.attendance?.length || 0,
+        isOpen: session.closesAt > now
+      }))
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function listAttendanceHistory(req, res, next) {
+  try {
+    const userId = req.user._id || req.user.id
+    if (!isDatabaseConnected()) {
+      const history = (store.attendanceSessions || []).flatMap((session) =>
+        (session.attendance || [])
+          .filter((record) => (record.student?._id || record.student) === userId)
+          .map((record) => ({
+            _id: `${session._id}-${userId}`,
+            session: { _id: session._id, title: session.title, sessionDate: session.sessionDate },
+            markedAt: record.markedAt
+          }))
+      ).sort((a, b) => new Date(b.markedAt) - new Date(a.markedAt))
+      return successResponse(res, { history })
+    }
+
+    const sessions = await AttendanceSession.find({ 'attendance.student': userId })
+      .select('title sessionDate attendance')
+      .lean()
+    const history = sessions.flatMap((session) => {
+      const record = session.attendance.find((item) => String(item.student) === String(userId))
+      return record ? [{
+        _id: `${session._id}-${userId}`,
+        session: { _id: session._id, title: session.title, sessionDate: session.sessionDate },
+        markedAt: record.markedAt
+      }] : []
+    }).sort((a, b) => new Date(b.markedAt) - new Date(a.markedAt))
+
+    return successResponse(res, { history })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function checkIn(req, res, next) {
+  try {
+    const code = String(req.body.sessionCode || '').trim().toUpperCase()
+    const rollNumber = String(req.body.uniqueNumber || '').trim().toUpperCase()
+    if (!code || !rollNumber) throw new AppError('Session code and unique number are required.', 400)
+
+    const userId = req.user._id || req.user.id
+    if (!isDatabaseConnected()) {
+      const student = store.users.find((item) => (item._id || item.id) === userId)
+      const session = (store.attendanceSessions || []).find((item) => item.codeHash === hashCode(code))
+      if (!session) throw new AppError('The session code is invalid.', 400)
+      if (new Date(session.closesAt) <= new Date()) throw new AppError('This attendance session is closed.', 400)
+      const ownRollNumber = String(student?.rollNumber || '').toUpperCase()
+      if (!ownRollNumber || ownRollNumber !== rollNumber) throw new AppError('The unique number does not match your student record.', 403)
+      if ((session.attendance || []).some((record) => (record.student?._id || record.student) === userId)) {
+        throw new AppError('Attendance has already been marked for this session.', 409)
+      }
+
+      const record = { student: userId, rollNumber: ownRollNumber, markedAt: new Date().toISOString() }
+      session.attendance = [...(session.attendance || []), record]
+      return successResponse(res, {
+        attendance: {
+          _id: `${session._id}-${userId}`,
+          session: { _id: session._id, title: session.title, sessionDate: session.sessionDate },
+          markedAt: record.markedAt
+        }
+      }, 'Attendance confirmed', 201)
+    }
+
+    const profile = await StudentProfile.findOne({ user: userId }).select('rollNumber')
+    if (!profile) throw new AppError('Student profile not found.', 404)
+    if (profile.rollNumber.toUpperCase() !== rollNumber) {
+      throw new AppError('The unique number does not match your student record.', 403)
+    }
+
+    const session = await AttendanceSession.findOne({ codeHash: hashCode(code) }).select('+codeHash')
+    if (!session) throw new AppError('The session code is invalid.', 400)
+    if (session.closesAt <= new Date()) throw new AppError('This attendance session is closed.', 400)
+    const markedAt = new Date()
+    const updatedSession = await AttendanceSession.findOneAndUpdate(
+      {
+        _id: session._id,
+        closesAt: { $gt: markedAt },
+        'attendance.student': { $ne: userId }
+      },
+      { $push: { attendance: { student: userId, rollNumber: profile.rollNumber, markedAt } } },
+      { new: true }
+    ).select('title sessionDate')
+    if (!updatedSession) {
+      const alreadyMarked = await AttendanceSession.exists({
+        _id: session._id,
+        'attendance.student': userId
+      })
+      if (alreadyMarked) throw new AppError('Attendance has already been marked for this session.', 409)
+      throw new AppError('This attendance session is closed.', 400)
+    }
+
+    return successResponse(res, {
+      attendance: {
+        _id: `${updatedSession._id}-${userId}`,
+        session: { _id: updatedSession._id, title: updatedSession.title, sessionDate: updatedSession.sessionDate },
+        markedAt
+      }
+    }, 'Attendance confirmed', 201)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function createSession(req, res, next) {
+  try {
+    const title = String(req.body.title || '').trim()
+    const sessionDate = new Date(req.body.sessionDate)
+    const closesAt = new Date(req.body.closesAt)
+    const code = String(req.body.sessionCode || '').trim().toUpperCase()
+    if (!title || !req.body.sessionDate || Number.isNaN(sessionDate.getTime()) || !req.body.closesAt || Number.isNaN(closesAt.getTime())) {
+      throw new AppError('Session title, date, and closing time are required.', 400)
+    }
+    if (!/^[A-Z0-9]{4,12}$/.test(code)) {
+      throw new AppError('Session code must be 4 to 12 letters or numbers.', 400)
+    }
+    if (closesAt <= new Date()) throw new AppError('The closing time must be in the future.', 400)
+
+    const userId = req.user._id || req.user.id
+    if (!isDatabaseConnected()) {
+      const session = {
+        _id: createId('attendance-session'),
+        title,
+        sessionDate: sessionDate.toISOString(),
+        closesAt: closesAt.toISOString(),
+        codeHash: hashCode(code),
+        createdBy: userId,
+        attendance: []
+      }
+      store.attendanceSessions.push(session)
+      return successResponse(res, {
+        session: { _id: session._id, title, sessionDate: session.sessionDate, closesAt: session.closesAt },
+        sessionCode: code
+      }, 'Attendance session created', 201)
+    }
+
+    const session = await AttendanceSession.create({
+      title,
+      sessionDate,
+      closesAt,
+      codeHash: hashCode(code),
+      createdBy: userId
+    })
+    return successResponse(res, {
+      session: { _id: session._id, title, sessionDate: session.sessionDate, closesAt: session.closesAt },
+      sessionCode: code
+    }, 'Attendance session created', 201)
+  } catch (err) {
+    next(err)
+  }
+}

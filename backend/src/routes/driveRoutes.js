@@ -1,0 +1,43 @@
+import { Router } from 'express'
+import { body } from 'express-validator'
+import {
+  getDrives,
+  getDriveById,
+  createDrive,
+  updateDrive,
+  publishDrive,
+  closeDrive,
+  cancelDrive,
+  getEligibleStudents
+} from '../controllers/driveController.js'
+import { requireAuth, requireRole } from '../middleware/auth.js'
+import { validateRequest } from '../middleware/validate.js'
+
+const router = Router()
+
+router.use(requireAuth)
+
+// Common / discovery
+router.get('/', getDrives)
+router.get('/:id', getDriveById)
+
+// Placement officer & admin management
+router.post(
+  '/',
+  requireRole('placement_officer', 'admin'),
+  [
+    body('company').notEmpty().withMessage('Company ID is required'),
+    body('title').trim().notEmpty().withMessage('Job title is required'),
+    body('deadline').isISO8601().withMessage('Valid deadline date is required'),
+    validateRequest
+  ],
+  createDrive
+)
+
+router.put('/:id', requireRole('placement_officer', 'admin'), updateDrive)
+router.patch('/:id/publish', requireRole('placement_officer', 'admin'), publishDrive)
+router.patch('/:id/close', requireRole('placement_officer', 'admin'), closeDrive)
+router.patch('/:id/cancel', requireRole('placement_officer', 'admin'), cancelDrive)
+router.get('/:id/eligible-students', requireRole('placement_officer', 'admin'), getEligibleStudents)
+
+export default router

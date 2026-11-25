@@ -1,0 +1,501 @@
+import StudentProfile from '../models/StudentProfile.js'
+import PlacementDrive from '../models/PlacementDrive.js'
+import Application from '../models/Application.js'
+import Notification from '../models/Notification.js'
+import User from '../models/User.js'
+import { isDatabaseConnected } from '../config/db.js'
+import { store, createId } from '../store.js'
+import { checkEligibility } from '../services/eligibilityEngine.js'
+import { notifyAndEmit } from '../services/notificationService.js'
+import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+
+export async function getProfile(req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      const profile = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
+      return successResponse(res, { profile, user: req.user })
+    }
+
+    const profile = await StudentProfile.findOne({ user: req.user._id })
+      .populate('department')
+      .populate('verifiedBy', 'name email')
+
+    if (!profile) {
+      throw new AppError('Student profile not found.', 404)
+    }
+
+    return successResponse(res, { profile, user: req.user })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function updateProfile(req, res, next) {
+  try {
+    const {
+      name,
+      phone,
+      skills,
+      programmingLanguages,
+      projects,
+      certifications,
+      experience,
+      githubUrl,
+      linkedinUrl,
+      portfolioUrl,
+      collegeName,
+      currentSemester,
+      cgpa,
+      activeBacklogs,
+      branch,
+      graduationBatch,
+      departmentCode
+    } = req.body
+
+    if (!isDatabaseConnected()) {
+      const user = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
+      if (user) {
+        if (name) user.name = name.trim()
+        if (phone) user.phone = phone.trim()
+        if (skills !== undefined) user.skills = skills
+        if (programmingLanguages !== undefined) user.programmingLanguages = programmingLanguages
+        if (projects !== undefined) user.projects = projects
+        if (certifications !== undefined) user.certifications = certifications
+        if (experience !== undefined) user.experience = experience
+        if (githubUrl !== undefined) user.githubUrl = githubUrl
+        if (linkedinUrl !== undefined) user.linkedinUrl = linkedinUrl
+        if (portfolioUrl !== undefined) user.portfolioUrl = portfolioUrl
+        if (collegeName !== undefined) user.collegeName = collegeName
+        if (currentSemester !== undefined) user.currentSemester = Number(currentSemester)
+        if (cgpa !== undefined) user.cgpa = Number(cgpa)
+        if (activeBacklogs !== undefined) user.activeBacklogs = Number(activeBacklogs)
+        if (branch !== undefined) user.branch = branch
+        if (graduationBatch !== undefined) user.graduationBatch = Number(graduationBatch)
+        if (departmentCode !== undefined) {
+          user.departmentCode = departmentCode
+          if (user.department) user.department.code = departmentCode
+        }
+      }
+      return successResponse(res, { profile: user, user }, 'Profile updated successfully')
+    }
+
+    const profile = await StudentProfile.findOne({ user: req.user._id })
+    if (!profile) {
+      throw new AppError('Student profile not found.', 404)
+    }
+
+    if (skills !== undefined) profile.skills = skills
+    if (programmingLanguages !== undefined) profile.programmingLanguages = programmingLanguages
+    if (projects !== undefined) profile.projects = projects
+    if (certifications !== undefined) profile.certifications = certifications
+    if (experience !== undefined) profile.experience = experience
+    if (githubUrl !== undefined) profile.githubUrl = githubUrl
+    if (linkedinUrl !== undefined) profile.linkedinUrl = linkedinUrl
+    if (portfolioUrl !== undefined) profile.portfolioUrl = portfolioUrl
+    if (collegeName !== undefined) profile.collegeName = collegeName
+    if (currentSemester !== undefined) profile.currentSemester = Number(currentSemester)
+
+    if (!profile.isAcademicVerified) {
+      if (cgpa !== undefined) profile.cgpa = Number(cgpa)
+      if (activeBacklogs !== undefined) profile.activeBacklogs = Number(activeBacklogs)
+      if (branch !== undefined) profile.branch = branch
+      if (graduationBatch !== undefined) profile.graduationBatch = Number(graduationBatch)
+      if (req.body.department !== undefined) profile.department = req.body.department
+    }
+
+    await profile.save()
+
+    const userUpdates = {}
+    if (name) userUpdates.name = name.trim()
+    if (phone) userUpdates.phone = phone.trim()
+    if (Object.keys(userUpdates).length > 0) {
+      await User.findByIdAndUpdate(req.user._id, userUpdates)
+    }
+
+    const updatedUser = await User.findById(req.user._id).select('-passwordHash')
+    const updated = await StudentProfile.findById(profile._id).populate('department')
+    return successResponse(res, { profile: updated, user: updatedUser }, 'Profile updated successfully')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function uploadResumeFile(req, res, next) {
+  try {
+    if (!req.file) {
+      throw new AppError('No resume file was uploaded.', 400)
+    }
+
+    const fileBase64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+    const resumeData = {
+      url: fileBase64,
+      fileName: req.file.originalname,
+      uploadedAt: new Date()
+    }
+
+    if (!isDatabaseConnected()) {
+      const user = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
+      if (user) user.resume = resumeData
+      return successResponse(res, { resume: resumeData }, 'Resume uploaded successfully', 201)
+    }
+
+    const profile = await StudentProfile.findOne({ user: req.user._id })
+    if (!profile) {
+      throw new AppError('Student profile not found.', 404)
+    }
+
+    profile.resume = resumeData
+    await profile.save()
+    return successResponse(res, { resume: profile.resume }, 'Resume uploaded successfully', 201)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getDashboard(req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      const student = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
+      const myApps = store.applications.filter((a) => (a.student?._id || a.student) === (req.user._id || req.user.id))
+      return successResponse(res, {
+        profileCompletion: 85,
+        isAcademicVerified: true,
+        totalPublishedDrives: store.drives.length,
+        eligibleDrivesCount: store.drives.length,
+        totalApplications: myApps.length,
+        shortlistedApplications: myApps.filter((a) => a.status === 'technical_interview').length,
+        upcomingDeadlines: store.drives.slice(0, 3),
+        recentNotifications: store.notifications,
+        readinessScore: student?.readinessScore || 78
+      })
+    }
+
+    const profile = await StudentProfile.findOne({ user: req.user._id }).populate('department')
+    if (!profile) {
+      throw new AppError('Student profile not found.', 404)
+    }
+
+    const now = new Date()
+    const [allPublishedDrives, myApplications, recentNotifications] = await Promise.all([
+      PlacementDrive.find({ status: { $in: ['published', 'open'] } }).populate('company', 'name logo').sort({ deadline: 1 }),
+      Application.find({ student: req.user._id }),
+      Notification.find({ recipient: req.user._id }).sort({ createdAt: -1 }).limit(5)
+    ])
+
+    let eligibleCount = 0
+    const upcomingDeadlines = []
+    const appliedDriveIds = new Set(myApplications.map((a) => a.drive.toString()))
+
+    for (const drive of allPublishedDrives) {
+      const { isEligible } = checkEligibility(profile, drive)
+      if (isEligible) eligibleCount += 1
+      if (new Date(drive.deadline) >= now && upcomingDeadlines.length < 5) {
+        upcomingDeadlines.push({
+          ...drive.toObject(),
+          isEligible,
+          hasApplied: appliedDriveIds.has(drive._id.toString())
+        })
+      }
+    }
+
+    const shortlistedCount = myApplications.filter((a) =>
+      ['shortlisted', 'assessment_scheduled', 'technical_interview', 'hr_interview', 'selected'].includes(a.status)
+    ).length
+
+    let completion = 20
+    if (profile.cgpa > 0) completion += 15
+    if (profile.department) completion += 10
+    if (profile.skills && profile.skills.length > 0) completion += 15
+    if (profile.projects && profile.projects.length > 0) completion += 15
+    if (profile.resume?.url) completion += 15
+    if (profile.githubUrl || profile.linkedinUrl) completion += 10
+
+    return successResponse(res, {
+      profileCompletion: Math.min(completion, 100),
+      isAcademicVerified: profile.isAcademicVerified,
+      totalPublishedDrives: allPublishedDrives.length,
+      eligibleDrivesCount: eligibleCount,
+      totalApplications: myApplications.length,
+      shortlistedApplications: shortlistedCount,
+      upcomingDeadlines,
+      recentNotifications,
+      readinessScore: profile.readinessScore || 0
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getOpportunities(req, res, next) {
+  try {
+    const { search, page = 1, limit = 10, type, departmentId } = req.query
+
+    if (!isDatabaseConnected()) {
+      const student = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
+      const studentApps = store.applications.filter((a) => (a.student?._id || a.student?.id || a.student) === (req.user._id || req.user.id))
+      const appMap = new Map()
+      studentApps.forEach((a) => appMap.set(a.drive?._id || a.drive?.id || a.drive, a))
+
+      const enriched = store.drives.map((d) => {
+        const { isEligible, reasons } = checkEligibility(student, d)
+        const app = appMap.get(d._id || d.id) || null
+        return {
+          ...d,
+          isEligible,
+          eligibilityReasons: reasons,
+          hasApplied: Boolean(app),
+          application: app
+        }
+      })
+      return paginatedResponse(res, enriched, page, limit, enriched.length)
+    }
+
+    const profile = await StudentProfile.findOne({ user: req.user._id }).populate('department')
+    const filter = { status: { $in: ['published', 'open'] } }
+
+    if (type) filter.employmentType = type
+    if (departmentId) filter['eligibility.departments'] = departmentId
+
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { 'eligibility.requiredSkills': { $regex: search, $options: 'i' } }
+      ]
+    }
+
+    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
+    const [drives, total] = await Promise.all([
+      PlacementDrive.find(filter)
+        .populate('company', 'name logo industry website tier')
+        .populate('eligibility.departments', 'name code')
+        .sort({ deadline: 1 })
+        .skip(skip)
+        .limit(parseInt(limit, 10)),
+      PlacementDrive.countDocuments(filter)
+    ])
+
+    const studentApps = await Application.find({ student: req.user._id }).select('drive status appliedAt')
+    const appMap = new Map()
+    studentApps.forEach((a) => appMap.set(a.drive.toString(), a))
+
+    const enrichedDrives = drives.map((drive) => {
+      const driveObj = drive.toObject()
+      const { isEligible, reasons } = checkEligibility(profile, drive)
+      const application = appMap.get(drive._id.toString()) || null
+
+      return {
+        ...driveObj,
+        isEligible,
+        eligibilityReasons: reasons,
+        hasApplied: Boolean(application),
+        application
+      }
+    })
+
+    return paginatedResponse(res, enrichedDrives, page, limit, total)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function checkDriveEligibility(req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      const drive = store.drives.find((d) => (d._id || d.id) === req.params.id)
+      const student = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
+      const result = checkEligibility(student, drive)
+      return successResponse(res, { drive, ...result })
+    }
+
+    const drive = await PlacementDrive.findById(req.params.id)
+      .populate('company', 'name logo')
+      .populate('eligibility.departments', 'name code')
+
+    if (!drive) {
+      throw new AppError('Placement drive not found.', 404)
+    }
+
+    const profile = await StudentProfile.findOne({ user: req.user._id }).populate('department')
+    const result = checkEligibility(profile, drive)
+    const existingApp = await Application.findOne({ student: req.user._id, drive: drive._id })
+
+    return successResponse(res, {
+      drive,
+      ...result,
+      hasApplied: Boolean(existingApp),
+      application: existingApp
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getApplications(req, res, next) {
+  try {
+    const { page = 1, limit = 10 } = req.query
+
+    if (!isDatabaseConnected()) {
+      const myApps = store.applications.filter((a) => (a.student?._id || a.student?.id || a.student) === (req.user._id || req.user.id))
+      return paginatedResponse(res, myApps, page, limit, myApps.length)
+    }
+
+    const filter = { student: req.user._id }
+    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
+    const [applications, total] = await Promise.all([
+      Application.find(filter)
+        .populate({
+          path: 'drive',
+          populate: { path: 'company', select: 'name logo industry tier' }
+        })
+        .sort({ appliedAt: -1 })
+        .skip(skip)
+        .limit(parseInt(limit, 10)),
+      Application.countDocuments(filter)
+    ])
+
+    return paginatedResponse(res, applications, page, limit, total)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function submitApplication(req, res, next) {
+  try {
+    const { driveId, coverNote } = req.body
+    if (!driveId) {
+      throw new AppError('Drive ID is required.', 400)
+    }
+
+    if (!isDatabaseConnected()) {
+      const drive = store.drives.find((d) => (d._id || d.id) === driveId)
+      if (!drive) throw new AppError('Placement drive not found.', 404)
+      const student = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
+
+      const existing = store.applications.find((a) => (a.drive?._id || a.drive?.id || a.drive) === driveId && (a.student?._id || a.student) === (req.user._id || req.user.id))
+      if (existing) throw new AppError('You have already applied to this placement drive.', 409)
+
+      const newApp = {
+        _id: createId('app'),
+        id: createId('app'),
+        student: { _id: student._id || student.id, name: student.name, email: student.email },
+        drive: { _id: drive._id || drive.id, title: drive.title, company: drive.company },
+        profileSnapshot: { cgpa: student.cgpa, branch: student.branch, graduationBatch: student.graduationBatch },
+        coverNote,
+        status: 'applied',
+        statusHistory: [{ status: 'applied', remarks: 'Application submitted', timestamp: new Date().toISOString() }],
+        appliedAt: new Date().toISOString()
+      }
+      store.applications.push(newApp)
+      return successResponse(res, { application: newApp }, 'Application submitted successfully', 201)
+    }
+
+    const drive = await PlacementDrive.findById(driveId).populate('company', 'name')
+    if (!drive || !['published', 'open'].includes(drive.status)) {
+      throw new AppError('Drive is either unavailable or closed for applications.', 400)
+    }
+
+    const profile = await StudentProfile.findOne({ user: req.user._id }).populate('department')
+    if (!profile) throw new AppError('Student profile not found.', 404)
+
+    const { isEligible, reasons } = checkEligibility(profile, drive)
+    if (!isEligible) {
+      return res.status(422).json({
+        success: false,
+        message: 'You are not eligible to apply for this drive.',
+        reasons
+      })
+    }
+
+    const existing = await Application.findOne({ student: req.user._id, drive: driveId })
+    if (existing) {
+      throw new AppError('You have already applied to this placement drive.', 409)
+    }
+
+    const resumeUrl = profile.resume?.url
+    if (!resumeUrl) {
+      throw new AppError('Please upload your resume in your profile before applying.', 400)
+    }
+
+    const profileSnapshot = {
+      cgpa: profile.cgpa,
+      activeBacklogs: profile.activeBacklogs,
+      departmentCode: profile.department?.code || '',
+      branch: profile.branch,
+      graduationBatch: profile.graduationBatch,
+      resumeUrl
+    }
+
+    const application = await Application.create({
+      student: req.user._id,
+      drive: driveId,
+      profileSnapshot,
+      coverNote: coverNote?.trim() || '',
+      resumeUsedUrl: resumeUrl,
+      status: 'applied',
+      statusHistory: [
+        {
+          status: 'applied',
+          updatedBy: req.user._id,
+          remarks: 'Application submitted successfully by student.',
+          timestamp: new Date()
+        }
+      ],
+      appliedAt: new Date()
+    })
+
+    const io = req.app.get('io')
+    await notifyAndEmit(io, {
+      recipient: req.user._id,
+      title: 'Application Submitted',
+      message: `Your application for ${drive.title} at ${drive.company?.name || 'Company'} was received.`,
+      type: 'application_submitted',
+      link: `/applications/${application._id}`
+    })
+
+    return successResponse(res, { application }, 'Application submitted successfully', 201)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function withdrawApplication(req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      const app = store.applications.find((a) => (a._id || a.id) === req.params.id)
+      if (!app) throw new AppError('Application not found.', 404)
+      app.status = 'withdrawn'
+      return successResponse(res, { application: app }, 'Application withdrawn successfully')
+    }
+
+    const application = await Application.findOne({ _id: req.params.id, student: req.user._id })
+    if (!application) {
+      throw new AppError('Application not found.', 404)
+    }
+
+    application.status = 'withdrawn'
+    application.withdrawnReason = req.body.reason || 'Withdrawn by student'
+    application.statusHistory.push({
+      status: 'withdrawn',
+      updatedBy: req.user._id,
+      remarks: application.withdrawnReason,
+      timestamp: new Date()
+    })
+
+    await application.save()
+    return successResponse(res, { application }, 'Application withdrawn successfully')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export default {
+  getProfile,
+  updateProfile,
+  uploadResumeFile,
+  getDashboard,
+  getOpportunities,
+  checkDriveEligibility,
+  getApplications,
+  submitApplication,
+  withdrawApplication
+}
