@@ -24,7 +24,7 @@ router.get('/:id', getDriveById)
 // Placement officer & admin management
 router.post(
   '/',
-  requireRole('placement_officer', 'admin'),
+  requireRole('placement_officer', 'recruiter', 'admin'),
   [
     body('company').notEmpty().withMessage('Company ID is required'),
     body('title').trim().notEmpty().withMessage('Job title is required'),
@@ -34,10 +34,10 @@ router.post(
   createDrive
 )
 
-router.put('/:id', requireRole('placement_officer', 'admin'), updateDrive)
-router.patch('/:id/publish', requireRole('placement_officer', 'admin'), publishDrive)
-router.patch('/:id/close', requireRole('placement_officer', 'admin'), closeDrive)
-router.patch('/:id/cancel', requireRole('placement_officer', 'admin'), cancelDrive)
-router.get('/:id/eligible-students', requireRole('placement_officer', 'admin'), getEligibleStudents)
+router.put('/:id', requireRole('placement_officer', 'recruiter', 'admin'), updateDrive)
+router.patch('/:id/publish', requireRole('placement_officer', 'recruiter', 'admin'), publishDrive)
+router.patch('/:id/close', requireRole('placement_officer', 'recruiter', 'admin'), closeDrive)
+router.patch('/:id/cancel', requireRole('placement_officer', 'recruiter', 'admin'), cancelDrive)
+router.get('/:id/eligible-students', requireRole('placement_officer', 'recruiter', 'admin'), getEligibleStudents)
 
 export default router

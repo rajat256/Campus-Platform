@@ -9,13 +9,12 @@ import {
   Moon
 } from 'lucide-react'
 import { useThemeStore } from '../../store/themeStore.js'
-import DemoSwitcherBar from '../DemoSwitcherBar.jsx'
 
 export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) {
   const { theme, toggleTheme } = useThemeStore()
   const [isRegister, setIsRegister] = useState(false)
-  const [email, setEmail] = useState('arjun@campusconnect.edu')
-  const [password, setPassword] = useState('password123')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [rollNumber, setRollNumber] = useState('')
@@ -23,7 +22,6 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
   const [branch, setBranch] = useState('Computer Science & Engineering')
   const [graduationBatch, setGraduationBatch] = useState(2027)
   const [submitting, setSubmitting] = useState(false)
-  const [loadingRole, setLoadingRole] = useState(null)
   const [mfaChallengeToken, setMfaChallengeToken] = useState('')
   const [mfaCode, setMfaCode] = useState('')
 
@@ -53,21 +51,6 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
         if (result?.requiresMfa) setMfaChallengeToken(result.challengeToken)
       }
     } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Instant 1-Click Login Handler
-  const handleQuickDemoClick = async (persona) => {
-    setEmail(persona.email)
-    setPassword('password123')
-    setLoadingRole(persona.role)
-    setSubmitting(true)
-    try {
-      const result = await onLogin(persona.email, 'password123')
-      if (result?.requiresMfa) setMfaChallengeToken(result.challengeToken)
-    } finally {
-      setLoadingRole(null)
       setSubmitting(false)
     }
   }
@@ -143,20 +126,9 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
                 ? 'Enter the 6-digit code from your authenticator app'
                 : isRegister
                 ? 'Register your academic profile to apply for placement drives'
-                : 'Click any persona below to sign in instantly with 1-click'}
+                : 'Enter your institutional email and password to sign in'}
             </p>
           </div>
-
-          {/* 1-Click Quick Demo Login Bar */}
-          {!isRegister && !mfaChallengeToken && (
-            <div className="mb-6 p-4 rounded-3xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-              <DemoSwitcherBar
-                currentRole={email === 'arjun@campusconnect.edu' ? 'student' : email === 'officer@campusconnect.edu' ? 'placement_officer' : email === 'admin@campusconnect.edu' ? 'admin' : null}
-                onSelectRole={handleQuickDemoClick}
-                isLoadingRole={loadingRole}
-              />
-            </div>
-          )}
 
           {error && (
             <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs">

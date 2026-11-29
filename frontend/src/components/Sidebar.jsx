@@ -55,6 +55,20 @@ export default function Sidebar({ user, currentView, onViewChange, onLogout, cou
       { id: 'Mock Interview Management', label: 'Mock Interviews', icon: MessageSquareText },
       { id: 'Analytics', label: 'Platform Analytics', icon: BarChart3 }
     ]
+  } else if (user?.role === 'faculty_mentor') {
+    navItems = [
+      { id: 'Overview', label: 'Mentor Dashboard', icon: LayoutDashboard },
+      { id: 'Mentees', label: 'My Mentees', icon: Users },
+      { id: 'Mock Interviews', label: 'Mock Interviews', icon: MessageSquareText },
+      { id: 'Analytics', label: 'Mentoring Progress', icon: BarChart3 }
+    ]
+  } else if (user?.role === 'recruiter') {
+    navItems = [
+      { id: 'Overview', label: 'Recruiter Dashboard', icon: LayoutDashboard },
+      { id: 'Placement Drives', label: 'My Company Drives', icon: Briefcase },
+      { id: 'Applicants', label: 'Candidate Pipeline', icon: Users },
+      { id: 'Interview Rounds', label: 'Interview Rounds', icon: Layers }
+    ]
   }
 
   return (
@@ -63,7 +77,7 @@ export default function Sidebar({ user, currentView, onViewChange, onLogout, cou
       {user?.role === 'student' ? (
         <div className="student-campus-brand">
           <div className="campus-mark" aria-hidden="true"><Sparkles size={20} /></div>
-          <div><strong>CAREER DEVELOPMENT CENTER</strong><span>ACROPOLIS GROUP OF INSTITUTIONS</span></div>
+          <div><strong>CAMPUS CONNECT</strong><span>STUDENT PORTAL</span></div>
         </div>
       ) : <div className="h-16 px-6 border-b border-slate-200 dark:border-slate-800/80 flex items-center gap-3">
         <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
@@ -122,7 +136,6 @@ export default function Sidebar({ user, currentView, onViewChange, onLogout, cou
       {/* Footer Info & Academic Status */}
       {user?.role === 'student' ? (
         <div className="student-sidebar-footer">
-          <span>© Team Zemo</span>
           <button onClick={onLogout}><LogOut size={16} /> Logout</button>
         </div>
       ) : <div className="mt-auto p-4 border-t border-slate-200 dark:border-slate-800/80">

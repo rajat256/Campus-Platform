@@ -13,7 +13,7 @@ import { validateRequest } from '../middleware/validate.js'
 
 const router = Router()
 
-router.use(requireAuth, requireRole('placement_officer', 'admin'))
+router.use(requireAuth, requireRole('placement_officer', 'recruiter', 'admin'))
 
 router.get('/drive/:driveId', getRounds)
 

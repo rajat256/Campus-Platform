@@ -26,6 +26,8 @@ export default function DrivesManagement({
   const [minCgpa, setMinCgpa] = useState('7.0')
   const [maxBacklogs, setMaxBacklogs] = useState('0')
   const [allowedBranches, setAllowedBranches] = useState(['CSE', 'IT'])
+  const [requiredSkills, setRequiredSkills] = useState('')
+  const [stipendPerMonth, setStipendPerMonth] = useState('15000')
   const [deadline, setDeadline] = useState(
     new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]
   )
@@ -48,12 +50,17 @@ export default function DrivesManagement({
         company: companyId || undefined,
         description,
         employmentType,
-        ctc: { minLpa: Number(minLpa), maxLpa: Number(maxLpa) },
+        ctc: {
+          minLpa: Number(minLpa),
+          maxLpa: Number(maxLpa),
+          stipendPerMonth: employmentType.includes('Internship') ? Number(stipendPerMonth) : 0
+        },
         eligibility: {
           minCgpa: Number(minCgpa),
           maxActiveBacklogs: Number(maxBacklogs),
           allowedBranches,
-          allowedBatches: [2027]
+          allowedBatches: [2027],
+          requiredSkills: requiredSkills.split(',').map((skill) => skill.trim()).filter(Boolean)
         },
         deadline: new Date(deadline).toISOString()
       })
@@ -274,6 +281,32 @@ export default function DrivesManagement({
                     className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
+              </div>
+
+              {employmentType.includes('Internship') && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Monthly Stipend (₹)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={stipendPerMonth}
+                      onChange={(e) => setStipendPerMonth(e.target.value)}
+                      className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Required Skills</label>
+                <input
+                  type="text"
+                  value={requiredSkills}
+                  onChange={(e) => setRequiredSkills(e.target.value)}
+                  placeholder="React, Node.js, SQL"
+                  className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">

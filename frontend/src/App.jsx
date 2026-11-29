@@ -225,19 +225,6 @@ export default function App() {
     notify('Logged out successfully', 'info')
   }
 
-  // Fast Switch Demo Persona
-  const handleSwitchDemoRole = async (targetRole) => {
-    const creds = {
-      student: { email: 'arjun@campusconnect.edu', password: 'password123' },
-      placement_officer: { email: 'officer@campusconnect.edu', password: 'password123' },
-      admin: { email: 'admin@campusconnect.edu', password: 'password123' }
-    }
-    const c = creds[targetRole]
-    if (c) {
-      await handleLogin(c.email, c.password)
-    }
-  }
-
   // Domain Actions
   const handleApplyDrive = async (driveId, coverNote) => {
     try {
@@ -295,6 +282,18 @@ export default function App() {
       refreshData()
     } catch (err) {
       notify(err.message || 'Failed to upload resume', 'error')
+    }
+  }
+
+  const handleUploadCoverLetter = async (formData) => {
+    try {
+      const res = await api.uploadCoverLetter(formData)
+      const coverLetter = res.data?.coverLetter || res.coverLetter
+      if (coverLetter) setProfile({ ...(profile || {}), coverLetter })
+      notify('Cover letter uploaded successfully!', 'success')
+      refreshData()
+    } catch (err) {
+      notify(err.message || 'Failed to upload cover letter', 'error')
     }
   }
 
@@ -469,7 +468,6 @@ export default function App() {
           onOpenNotifications={() => setShowNotifications(true)}
           onRefresh={refreshData}
           onLogout={handleLogout}
-          onSwitchRole={handleSwitchDemoRole}
         />
 
         <main className={`flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto ${user.role === 'student' ? 'portal-main' : ''}`}>
@@ -510,6 +508,7 @@ export default function App() {
                   profile={profile}
                   onSaveProfile={handleSaveProfile}
                   onUploadResume={handleUploadResume}
+                  onUploadCoverLetter={handleUploadCoverLetter}
                 />
               )}
             </>
@@ -567,6 +566,26 @@ export default function App() {
                   onExportCSV={handleExportCSV}
                 />
               )}
+            </>
+          )}
+
+          {/* Recruiter Role Views */}
+          {user.role === 'recruiter' && (
+            <>
+              {currentView === 'Overview' && <OfficerOverview analytics={analytics} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
+              {currentView === 'Placement Drives' && <DrivesManagement drives={drives} companies={companies} onCreateDrive={handleCreateDrive} onPublishDrive={handlePublishDrive} onCloseDrive={handleCloseDrive} onRefresh={refreshData} />}
+              {currentView === 'Applicants' && <ApplicantsManagement applications={applications} drives={drives} onUpdateStatus={handleUpdateApplicationStatus} onBulkShortlist={handleBulkShortlist} onExportCSV={handleExportCSV} />}
+              {currentView === 'Interview Rounds' && <RoundsManagement drives={drives} />}
+            </>
+          )}
+
+          {/* Faculty Mentor Role Views */}
+          {user.role === 'faculty_mentor' && (
+            <>
+              {currentView === 'Overview' && <OfficerOverview analytics={analytics} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
+              {currentView === 'Mock Interviews' && <MockInterviewManagement />}
+              {currentView === 'Mentees' && <OfficerOverview analytics={analytics} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
+              {currentView === 'Analytics' && <OfficerOverview analytics={analytics} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
             </>
           )}
 
