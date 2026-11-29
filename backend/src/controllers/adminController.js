@@ -40,6 +40,13 @@ export async function getUsers(req, res, next) {
       let filtered = store.users.map((u) => {
         const safe = { ...u }
         delete safe.passwordHash
+        if (safe.role === 'student') {
+          safe.profile = safe.profile || {
+            _id: safe._id || safe.id,
+            cgpa: safe.cgpa,
+            isAcademicVerified: safe.isAcademicVerified
+          }
+        }
         return safe
       })
       if (role) filtered = filtered.filter((u) => u.role === role)
@@ -62,7 +69,18 @@ export async function getUsers(req, res, next) {
       User.countDocuments(filter)
     ])
 
-    return paginatedResponse(res, users, page, limit, total)
+    const studentIds = users.filter((user) => user.role === 'student').map((user) => user._id)
+    const profiles = studentIds.length
+      ? await StudentProfile.find({ user: { $in: studentIds } })
+        .select('user cgpa activeBacklogs historicalBacklogs isAcademicVerified verifiedAt')
+      : []
+    const profileByUserId = new Map(profiles.map((profile) => [profile.user.toString(), profile]))
+    const usersWithProfiles = users.map((user) => ({
+      ...user.toObject(),
+      profile: profileByUserId.get(user._id.toString()) || null
+    }))
+
+    return paginatedResponse(res, usersWithProfiles, page, limit, total)
   } catch (err) {
     next(err)
   }
@@ -84,6 +102,47 @@ export async function updateUserStatus(req, res, next) {
     await user.save()
 
     return successResponse(res, { user }, `User account ${user.isActive ? 'activated' : 'deactivated'}.`)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function verifyStudentAcademic(req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      const student = store.users.find((user) => (user._id || user.id) === req.params.id)
+      if (!student) throw new AppError('Student not found.', 404)
+      if (student.role !== 'student') throw new AppError('Only student academic records can be verified.', 400)
+
+      student.isAcademicVerified = true
+      student.verifiedBy = req.user?._id || req.user?.id
+      student.verifiedAt = new Date().toISOString()
+      student.profile = {
+        ...student.profile,
+        _id: student.profile?._id || student._id || student.id,
+        cgpa: student.profile?.cgpa ?? student.cgpa,
+        isAcademicVerified: true
+      }
+
+      const safeStudent = { ...student }
+      delete safeStudent.passwordHash
+      return successResponse(res, { user: safeStudent }, 'Student academic records verified successfully')
+    }
+
+    const student = await User.findById(req.params.id)
+    if (!student) throw new AppError('Student not found.', 404)
+    if (student.role !== 'student') throw new AppError('Only student academic records can be verified.', 400)
+
+    const profile = await StudentProfile.findOne({ user: student._id })
+    if (!profile) throw new AppError('Student profile not found.', 404)
+    profile.isAcademicVerified = true
+    profile.verifiedBy = req.user._id
+    profile.verifiedAt = new Date()
+    await profile.save()
+
+    const safeStudent = student.toObject()
+    delete safeStudent.passwordHash
+    return successResponse(res, { user: safeStudent, profile }, 'Student academic records verified successfully')
   } catch (err) {
     next(err)
   }
@@ -255,6 +314,7 @@ export default {
   getDashboard,
   getUsers,
   updateUserStatus,
+  verifyStudentAcademic,
   createOfficerAccount,
   createStaffAccount,
   assignMentor,

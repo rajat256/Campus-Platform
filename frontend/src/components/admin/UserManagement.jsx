@@ -135,7 +135,7 @@ export default function UserManagement({
                     <td className="p-4 text-right space-x-2">
                       {isStudent && !isVerified && (
                         <button
-                          onClick={() => onVerifyStudent(user.profile?._id || user._id)}
+                          onClick={() => onVerifyStudent(user._id || user.id)}
                           className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition cursor-pointer"
                         >
                           Verify Academics

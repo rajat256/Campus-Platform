@@ -4,6 +4,7 @@ import {
   getDashboard,
   getUsers,
   updateUserStatus,
+  verifyStudentAcademic,
   createOfficerAccount,
   createStaffAccount,
   assignMentor,
@@ -100,6 +101,7 @@ router.use(requireRole('admin'))
 router.get('/dashboard', getDashboard)
 router.get('/users', getUsers)
 router.patch('/users/:id/status', updateUserStatus)
+router.patch('/students/:id/verify', verifyStudentAcademic)
 
 router.post(
   '/users/officers',
