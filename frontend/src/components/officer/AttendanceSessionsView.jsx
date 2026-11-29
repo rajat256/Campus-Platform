@@ -12,7 +12,6 @@ export default function AttendanceSessionsView() {
   const [title, setTitle] = useState('')
   const [sessionDate, setSessionDate] = useState(localDateTime(new Date()))
   const [closesAt, setClosesAt] = useState(localDateTime(new Date(Date.now() + 60 * 60 * 1000)))
-  const [sessionCode, setSessionCode] = useState('')
   const [createdCode, setCreatedCode] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -37,12 +36,11 @@ export default function AttendanceSessionsView() {
     setError('')
     setCreatedCode('')
     try {
-      const response = await api.createAttendanceSession({ title, sessionDate, closesAt, sessionCode })
+      const response = await api.createAttendanceSession({ title, sessionDate, closesAt })
       const data = response.data || response
       setCreatedCode(data.sessionCode)
       setSessions((items) => [data.session, ...items])
       setTitle('')
-      setSessionCode('')
     } catch (requestError) {
       setError(requestError.message || 'Could not create this session.')
     } finally {
@@ -73,11 +71,10 @@ export default function AttendanceSessionsView() {
       )}
       <div className="attendance-management-grid">
         <form className="settings-card security-form" onSubmit={createSession}>
-          <div className="settings-card-heading"><div><h1>New Attendance Session</h1><p>Session codes are stored as hashes.</p></div></div>
+          <div className="settings-card-heading"><div><h1>New Attendance Session</h1><p>An 8-digit code is generated automatically and shown once.</p></div></div>
           <label>Session title<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Placement readiness workshop" /></label>
           <label>Session date and time<input required type="datetime-local" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} /></label>
           <label>Code valid until<input required type="datetime-local" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} /></label>
-          <label>Attendance code<input required minLength={4} maxLength={12} pattern="[A-Za-z0-9]{4,12}" value={sessionCode} onChange={(e) => setSessionCode(e.target.value.toUpperCase())} placeholder="4–12 letters or numbers" /></label>
           <button className="portal-primary" disabled={saving}><Plus size={16} />{saving ? 'Creating…' : 'Create session'}</button>
         </form>
         <div className="settings-card">

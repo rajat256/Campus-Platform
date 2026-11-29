@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomInt } from 'node:crypto'
 import AttendanceSession from '../models/AttendanceSession.js'
 import StudentProfile from '../models/StudentProfile.js'
 import { isDatabaseConnected } from '../config/db.js'
@@ -6,6 +6,18 @@ import { store, createId } from '../store.js'
 import { AppError, successResponse } from '../utils/apiResponse.js'
 
 const hashCode = (code) => createHash('sha256').update(String(code).trim().toUpperCase()).digest('hex')
+
+async function generateSessionCode() {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const code = String(randomInt(0, 100000000)).padStart(8, '0')
+    const codeHash = hashCode(code)
+    const exists = isDatabaseConnected()
+      ? await AttendanceSession.exists({ codeHash })
+      : (store.attendanceSessions || []).some((session) => session.codeHash === codeHash)
+    if (!exists) return { code, codeHash }
+  }
+  throw new AppError('Could not generate a unique attendance code. Please try again.', 503)
+}
 
 export async function listOpenSessions(req, res, next) {
   try {
@@ -157,15 +169,12 @@ export async function createSession(req, res, next) {
     const title = String(req.body.title || '').trim()
     const sessionDate = new Date(req.body.sessionDate)
     const closesAt = new Date(req.body.closesAt)
-    const code = String(req.body.sessionCode || '').trim().toUpperCase()
     if (!title || !req.body.sessionDate || Number.isNaN(sessionDate.getTime()) || !req.body.closesAt || Number.isNaN(closesAt.getTime())) {
       throw new AppError('Session title, date, and closing time are required.', 400)
     }
-    if (!/^[A-Z0-9]{4,12}$/.test(code)) {
-      throw new AppError('Session code must be 4 to 12 letters or numbers.', 400)
-    }
     if (closesAt <= new Date()) throw new AppError('The closing time must be in the future.', 400)
 
+    const { code, codeHash } = await generateSessionCode()
     const userId = req.user._id || req.user.id
     if (!isDatabaseConnected()) {
       const session = {
@@ -173,7 +182,7 @@ export async function createSession(req, res, next) {
         title,
         sessionDate: sessionDate.toISOString(),
         closesAt: closesAt.toISOString(),
-        codeHash: hashCode(code),
+        codeHash,
         createdBy: userId,
         attendance: []
       }
@@ -188,7 +197,7 @@ export async function createSession(req, res, next) {
       title,
       sessionDate,
       closesAt,
-      codeHash: hashCode(code),
+      codeHash,
       createdBy: userId
     })
     return successResponse(res, {

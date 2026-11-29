@@ -84,7 +84,7 @@ export default function AttendanceView({ profile }) {
           )}
           <form className="attendance-form" onSubmit={submitAttendance}>
             <label>Session code
-              <input required autoComplete="off" maxLength={12} value={sessionCode} onChange={(e) => setSessionCode(e.target.value.toUpperCase())} placeholder="E.G. XYZ789" />
+              <input required autoComplete="off" maxLength={12} value={sessionCode} onChange={(e) => setSessionCode(e.target.value.toUpperCase())} placeholder="e.g. 12345678" />
             </label>
             <label>Your unique number
               <input required autoComplete="off" value={uniqueNumber} onChange={(e) => setUniqueNumber(e.target.value.toUpperCase())} placeholder="e.g. CSE2024001" />
