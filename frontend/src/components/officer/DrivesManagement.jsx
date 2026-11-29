@@ -12,13 +12,19 @@ export default function DrivesManagement({
   drives = [],
   companies = [],
   onCreateDrive,
+  onCreateCompany,
   onPublishDrive,
   onCloseDrive
 }) {
   const [showModal, setShowModal] = useState(false)
+  const [showNewCompanyForm, setShowNewCompanyForm] = useState(false)
   const [search, setSearch] = useState('')
   const [title, setTitle] = useState('')
   const [companyId, setCompanyId] = useState('')
+  const [newCompanyName, setNewCompanyName] = useState('')
+  const [newCompanyIndustry, setNewCompanyIndustry] = useState('')
+  const [companyError, setCompanyError] = useState('')
+  const [addingCompany, setAddingCompany] = useState(false)
   const [description, setDescription] = useState('')
   const [employmentType, setEmploymentType] = useState('Full-Time')
   const [minLpa, setMinLpa] = useState('10')
@@ -32,6 +38,48 @@ export default function DrivesManagement({
     new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]
   )
   const [submitting, setSubmitting] = useState(false)
+
+  const handleAddCompany = async () => {
+    const name = newCompanyName.trim()
+    if (!name) {
+      setCompanyError('Enter a company name.')
+      return
+    }
+
+    const existingCompany = companies.find(
+      (company) => company.name?.trim().toLowerCase() === name.toLowerCase()
+    )
+    if (existingCompany) {
+      setCompanyId(existingCompany._id || existingCompany.id)
+      setShowNewCompanyForm(false)
+      setNewCompanyName('')
+      setNewCompanyIndustry('')
+      setCompanyError('')
+      return
+    }
+
+    setAddingCompany(true)
+    setCompanyError('')
+    try {
+      const company = await onCreateCompany({
+        name,
+        industry: newCompanyIndustry.trim() || 'Technology'
+      })
+      const id = company?._id || company?.id
+      if (!id) {
+        setCompanyError('Could not add the company. Please check the error notification and try again.')
+        return
+      }
+      setCompanyId(id)
+      setShowNewCompanyForm(false)
+      setNewCompanyName('')
+      setNewCompanyIndustry('')
+    } catch (requestError) {
+      setCompanyError(requestError.message || 'Could not add this company.')
+    } finally {
+      setAddingCompany(false)
+    }
+  }
 
   const handleBranchToggle = (branch) => {
     if (allowedBranches.includes(branch)) {
@@ -232,6 +280,7 @@ export default function DrivesManagement({
                 <div>
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Company</label>
                   <select
+                    required
                     value={companyId}
                     onChange={(e) => setCompanyId(e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
@@ -243,6 +292,48 @@ export default function DrivesManagement({
                       </option>
                     ))}
                   </select>
+                  {onCreateCompany && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowNewCompanyForm(!showNewCompanyForm)
+                        setCompanyError('')
+                      }}
+                      className="mt-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                    >
+                      {showNewCompanyForm ? 'Cancel adding company' : '+ Add a company not listed'}
+                    </button>
+                  )}
+                  {showNewCompanyForm && onCreateCompany && (
+                    <div className="mt-2 space-y-2">
+                      <input
+                        type="text"
+                        required
+                        maxLength={120}
+                        value={newCompanyName}
+                        onChange={(e) => setNewCompanyName(e.target.value)}
+                        placeholder="New company name"
+                        className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                      />
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={newCompanyIndustry}
+                        onChange={(e) => setNewCompanyIndustry(e.target.value)}
+                        placeholder="Industry (optional)"
+                        className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                      />
+                      {companyError && <p className="text-xs text-red-500" role="alert">{companyError}</p>}
+                      <button
+                        type="button"
+                        disabled={addingCompany}
+                        onClick={handleAddCompany}
+                        className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold"
+                      >
+                        {addingCompany ? 'Adding company…' : 'Add and select company'}
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Employment Type</label>

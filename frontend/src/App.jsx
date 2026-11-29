@@ -385,8 +385,10 @@ export default function App() {
       const newCompany = res.data?.company || res.company || { ...companyPayload, _id: 'comp_' + Date.now() }
       setCompanies((prev) => [newCompany, ...prev])
       notify('Corporate partner added successfully!', 'success')
+      return newCompany
     } catch (err) {
       notify(err.message || 'Failed to add company', 'error')
+      return null
     }
   }
 
@@ -531,6 +533,7 @@ export default function App() {
                   drives={drives}
                   companies={companies}
                   onCreateDrive={handleCreateDrive}
+                  onCreateCompany={handleCreateCompany}
                   onPublishDrive={handlePublishDrive}
                   onCloseDrive={handleCloseDrive}
                   onRefresh={refreshData}
@@ -623,6 +626,7 @@ export default function App() {
                   drives={drives}
                   companies={companies}
                   onCreateDrive={handleCreateDrive}
+                  onCreateCompany={handleCreateCompany}
                   onPublishDrive={handlePublishDrive}
                   onCloseDrive={handleCloseDrive}
                   onRefresh={refreshData}
