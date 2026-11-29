@@ -7,16 +7,24 @@ function localDateTime(date) {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16)
 }
 
+function addMinutesToLocalDateTime(value, minutes) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  date.setMinutes(date.getMinutes() + minutes)
+  return localDateTime(date)
+}
+
 export default function AttendanceSessionsView() {
   const [sessions, setSessions] = useState([])
   const [title, setTitle] = useState('')
   const [sessionDate, setSessionDate] = useState(localDateTime(new Date()))
-  const [closesAt, setClosesAt] = useState(localDateTime(new Date(Date.now() + 60 * 60 * 1000)))
+  const [expiryMinutes, setExpiryMinutes] = useState(60)
   const [createdCode, setCreatedCode] = useState('')
   const [createdExpiresAt, setCreatedExpiresAt] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const closesAt = addMinutesToLocalDateTime(sessionDate, expiryMinutes)
 
   const loadSessions = async () => {
     try {
@@ -82,7 +90,15 @@ export default function AttendanceSessionsView() {
           <div className="settings-card-heading"><div><h1>New Attendance Session</h1><p>An 8-digit code is generated automatically and shown once.</p></div></div>
           <label>Session title<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Placement readiness workshop" /></label>
           <label>Session date and time<input required type="datetime-local" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} /></label>
-          <label>Code valid until<input required type="datetime-local" min={sessionDate} value={closesAt} onChange={(e) => setClosesAt(e.target.value)} /></label>
+          <label>Code valid for
+            <select value={expiryMinutes} onChange={(e) => setExpiryMinutes(Number(e.target.value))}>
+              <option value={15}>15 minutes after session start</option>
+              <option value={30}>30 minutes after session start</option>
+              <option value={60}>1 hour after session start</option>
+              <option value={120}>2 hours after session start</option>
+            </select>
+          </label>
+          <p className="settings-note">Code expires at {new Date(closesAt).toLocaleString()}.</p>
           <button className="portal-primary" disabled={saving}><Plus size={16} />{saving ? 'Creating…' : 'Create session'}</button>
         </form>
         <div className="settings-card">
