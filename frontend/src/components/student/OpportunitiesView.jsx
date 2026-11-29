@@ -34,10 +34,32 @@ export default function OpportunitiesView({
   const [search, setSearch] = useState('')
   const [branchFilter, setBranchFilter] = useState('ALL')
   const [typeFilter, setTypeFilter] = useState('ALL')
+  const [recommendOnly, setRecommendOnly] = useState(false)
   const [renderTime] = useState(() => Date.now())
 
   const studentCgpa = Number(profile?.cgpa || 7.8)
   const studentBacklogs = Number(profile?.activeBacklogs || 0)
+  const studentSkills = [
+    ...(profile?.skills || []),
+    ...(profile?.programmingLanguages || [])
+  ].map((skill) => String(skill).toLowerCase())
+
+  const getMatchScore = (drive) => {
+    if (Number.isFinite(Number(drive.recommendation?.score))) {
+      return Number(drive.recommendation.score)
+    }
+    const requiredSkills = getDriveSkills(drive)
+    const matchedSkills = requiredSkills.filter((skill) =>
+      studentSkills.includes(String(skill).toLowerCase())
+    ).length
+    const skillScore = requiredSkills.length
+      ? (matchedSkills / requiredSkills.length) * 70
+      : 45
+    const academicScore = studentCgpa >= Number(drive.eligibility?.minimumCgpa ?? 6)
+      ? 30
+      : 5
+    return Math.round(skillScore + academicScore)
+  }
 
   const filteredDrives = drives.filter((drive) => {
     const requiredSkills = getDriveSkills(drive)
@@ -56,8 +78,9 @@ export default function OpportunitiesView({
       typeFilter === 'ALL' ||
       drive.employmentType?.toLowerCase() === typeFilter.toLowerCase()
 
-    return matchSearch && matchBranch && matchType
-  })
+    const isRecommended = getMatchScore(drive) >= 60
+    return matchSearch && matchBranch && matchType && (!recommendOnly || isRecommended)
+  }).sort((a, b) => getMatchScore(b) - getMatchScore(a))
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -107,6 +130,18 @@ export default function OpportunitiesView({
             <option value="Internship + PPO">Internship + PPO</option>
             <option value="Contract">Contract</option>
           </select>
+
+          <button
+            type="button"
+            onClick={() => setRecommendOnly((current) => !current)}
+            className={`px-3 py-2 text-xs rounded-xl border font-semibold transition ${
+              recommendOnly
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            Recommended
+          </button>
         </div>
       </div>
 
@@ -127,6 +162,7 @@ export default function OpportunitiesView({
             const minCgpa = Number(drive.eligibility?.minimumCgpa ?? drive.eligibility?.minCgpa ?? 6.0)
             const maxBacklogs = Number(drive.eligibility?.maximumBacklogs ?? drive.eligibility?.maxActiveBacklogs ?? 0)
             const isEligible = studentCgpa >= minCgpa && studentBacklogs <= maxBacklogs
+            const matchScore = getMatchScore(drive)
             const applicationsOpen =
               drive.status !== 'closed' && new Date(drive.deadline).getTime() >= renderTime
 
@@ -186,15 +222,18 @@ export default function OpportunitiesView({
                       Criteria: <span className="text-slate-800 dark:text-slate-200 font-medium">Min {minCgpa} CGPA</span> •{' '}
                       <span className="text-slate-800 dark:text-slate-200 font-medium">Max {maxBacklogs} Backlogs</span>
                     </div>
-                    {isEligible ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Eligible
-                      </span>
-                    ) : (
-                      <span className="text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1">
-                        <AlertCircle className="w-3.5 h-3.5" /> Review Criteria
-                      </span>
-                    )}
+                    <div className="flex items-center gap-2">
+                      <span className="text-indigo-600 dark:text-indigo-400 font-bold">{matchScore}% match</span>
+                      {isEligible ? (
+                        <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Eligible
+                        </span>
+                      ) : (
+                        <span className="text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" /> Review Criteria
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 

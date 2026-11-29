@@ -11,7 +11,10 @@ const emptyForm = {
   stipend: '',
   isCurrent: false,
   hasPpo: false,
-  description: ''
+  description: '',
+  supervisorName: '',
+  supervisorFeedback: '',
+  completionStatus: 'ongoing'
 }
 
 export default function InternshipsView() {
@@ -53,7 +56,10 @@ export default function InternshipsView() {
       stipend: internship.stipend ?? '',
       isCurrent: Boolean(internship.isCurrent),
       hasPpo: Boolean(internship.hasPpo),
-      description: internship.description || ''
+      description: internship.description || '',
+      supervisorName: internship.supervisorName || '',
+      supervisorFeedback: internship.supervisorFeedback || '',
+      completionStatus: internship.completionStatus || 'ongoing'
     })
     setEditingId(internship._id)
     setError('')
@@ -136,6 +142,8 @@ export default function InternshipsView() {
               </div>
               {internship.description && <p className="portal-record-description">{internship.description}</p>}
               {internship.hasPpo && <span className="portal-status-pill">PPO opportunity</span>}
+              {internship.supervisorName && <p className="portal-record-description">Supervisor: {internship.supervisorName}</p>}
+              {internship.supervisorFeedback && <p className="portal-record-description">Feedback: {internship.supervisorFeedback}</p>}
             </article>
           ))}
         </div>
@@ -158,6 +166,15 @@ export default function InternshipsView() {
               {!form.isCurrent && <label>End date<input type="date" min={form.startDate || undefined} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} /></label>}
               <label className="portal-checkbox"><input type="checkbox" checked={form.isCurrent} onChange={(e) => setForm({ ...form, isCurrent: e.target.checked, endDate: '' })} /> I currently work here</label>
               <label className="portal-checkbox"><input type="checkbox" checked={form.hasPpo} onChange={(e) => setForm({ ...form, hasPpo: e.target.checked })} /> PPO opportunity</label>
+              <label>Supervisor name<input maxLength={120} value={form.supervisorName} onChange={(e) => setForm({ ...form, supervisorName: e.target.value })} /></label>
+              <label>Completion status
+                <select value={form.completionStatus} onChange={(e) => setForm({ ...form, completionStatus: e.target.value })}>
+                  <option value="ongoing">Ongoing</option>
+                  <option value="completed">Completed</option>
+                  <option value="approved">Approved</option>
+                </select>
+              </label>
+              <label className="portal-form-wide">Supervisor feedback<textarea rows="3" maxLength={2000} value={form.supervisorFeedback} onChange={(e) => setForm({ ...form, supervisorFeedback: e.target.value })} /></label>
               <label className="portal-form-wide">Description<textarea rows="3" maxLength={2000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
             </div>
             <div className="portal-modal-footer">

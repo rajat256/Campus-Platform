@@ -45,6 +45,9 @@ export const api = {
   uploadResume: (formData) => client.post('/students/profile/resume', formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   }),
+  uploadCoverLetter: (formData) => client.post('/students/profile/cover-letter', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  }),
   getStudentDashboard: () => client.get('/students/dashboard'),
   getOpportunities: (params = {}) => client.get('/students/opportunities', { params }),
   checkEligibility: (driveId) => client.get(`/students/opportunities/${driveId}/eligibility`),
@@ -102,6 +105,8 @@ export const api = {
   getUsers: (params = {}) => client.get('/admin/users', { params }),
   updateUserStatus: (id, isActive) => client.patch(`/admin/users/${id}/status`, { isActive }),
   createOfficer: (payload) => client.post('/admin/users/officers', payload),
+  createStaff: (payload) => client.post('/admin/users/staff', payload),
+  assignMentor: (payload) => client.patch('/admin/mentors/assign', payload),
   updateUserRole: (id, role) => client.patch(`/admin/users/${id}/role`, { role }),
   verifyStudentAcademic: (studentProfileId, payload) => client.patch(`/admin/students/${studentProfileId}/verify`, payload),
   getDepartments: () => client.get('/admin/departments'),
