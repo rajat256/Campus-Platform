@@ -388,7 +388,7 @@ export default function App() {
       return newCompany
     } catch (err) {
       notify(err.message || 'Failed to add company', 'error')
-      return null
+      throw err
     }
   }
 

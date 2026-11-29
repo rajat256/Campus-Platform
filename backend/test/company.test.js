@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deleteCompany, getCompanies } from '../src/controllers/companyController.js'
+import { createCompany, deleteCompany, getCompanies } from '../src/controllers/companyController.js'
 import { store } from '../src/store.js'
 
 function createResponse() {
@@ -17,6 +17,25 @@ function createResponse() {
     }
   }
 }
+
+test('company creation returns the newly created company', async () => {
+  const previousCompanies = store.companies
+  store.companies = []
+  const response = createResponse()
+
+  try {
+    await createCompany({
+      body: { name: 'New Partner', industry: 'Engineering' },
+      user: { _id: 'test-officer' }
+    }, response, (error) => { throw error })
+
+    assert.equal(response.statusCode, 201)
+    assert.equal(response.body.data.company.name, 'New Partner')
+    assert.equal(store.companies.length, 1)
+  } finally {
+    store.companies = previousCompanies
+  }
+})
 
 test('removing a company deactivates it and excludes it from active company listings', async () => {
   const previousCompanies = store.companies

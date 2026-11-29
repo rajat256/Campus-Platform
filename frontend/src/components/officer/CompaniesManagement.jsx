@@ -26,6 +26,7 @@ export default function CompaniesManagement({
   const [location, setLocation] = useState('Bengaluru, India')
   const [description, setDescription] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
   const [deletingCompanyId, setDeletingCompanyId] = useState('')
 
   const handleRemoveCompany = async (company) => {
@@ -42,8 +43,9 @@ export default function CompaniesManagement({
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
+    setFormError('')
     try {
-      await onCreateCompany({
+      const company = await onCreateCompany({
         name,
         industry,
         website,
@@ -51,9 +53,15 @@ export default function CompaniesManagement({
         location,
         description
       })
+      if (!company) {
+        setFormError('Company was not added. Please try again.')
+        return
+      }
       setShowModal(false)
       setName('')
       setWebsite('')
+    } catch (requestError) {
+      setFormError(requestError.message || 'Could not add this company.')
     } finally {
       setSubmitting(false)
     }
@@ -231,6 +239,8 @@ export default function CompaniesManagement({
                   className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-emerald-500"
                 />
               </div>
+
+              {formError && <p className="text-xs text-red-400" role="alert">{formError}</p>}
 
               <div className="p-4 bg-slate-950/50 border-t border-slate-800 flex justify-end gap-3 -mx-6 -mb-6 mt-6">
                 <button
