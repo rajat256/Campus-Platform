@@ -89,6 +89,66 @@ export async function updateUserStatus(req, res, next) {
   }
 }
 
+export async function createStaffAccount(req, res, next) {
+  try {
+    const { name, email, password, phone, role } = req.body
+    if (!['placement_officer', 'faculty_mentor', 'recruiter'].includes(role)) {
+      throw new AppError('Invalid staff role.', 400)
+    }
+    if (!isDatabaseConnected()) {
+      const existing = store.users.find(u => u.email.toLowerCase() === String(email).toLowerCase())
+      if (existing) throw new AppError('A user with this email already exists.', 409)
+      const passwordHash = await bcrypt.hash(password, await bcrypt.genSalt(10))
+      const id = createId(role)
+      const user = { _id: id, id, name: name.trim(), email: email.toLowerCase().trim(), passwordHash, role, phone: phone || '', isActive: true }
+      store.users.push(user)
+      const safe = { ...user }
+      delete safe.passwordHash
+      return successResponse(res, { user: safe }, 'Staff account provisioned successfully', 201)
+    }
+    const existing = await User.findOne({ email: email.toLowerCase().trim() })
+    if (existing) throw new AppError('A user with this email already exists.', 409)
+    const passwordHash = await bcrypt.hash(password, await bcrypt.genSalt(10))
+    const user = await User.create({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      passwordHash,
+      role,
+      phone: phone?.trim() || '',
+      isActive: true,
+      isEmailVerified: true
+    })
+    const safe = user.toObject()
+    delete safe.passwordHash
+    return successResponse(res, { user: safe }, 'Staff account provisioned successfully', 201)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function assignMentor(req, res, next) {
+  try {
+    const { studentProfileId, mentorId } = req.body
+    if (!studentProfileId || !mentorId) throw new AppError('Student profile and mentor are required.', 400)
+    if (!isDatabaseConnected()) {
+      const profile = store.users.find(u => (u._id || u.id) === studentProfileId)
+      if (profile) profile.mentor = mentorId
+      return successResponse(res, { profile }, 'Mentor assigned successfully')
+    }
+    const mentor = await User.findOne({ _id: mentorId, role: 'faculty_mentor', isActive: true })
+    if (!mentor) throw new AppError('Faculty mentor not found.', 404)
+    const profile = await StudentProfile.findByIdAndUpdate(
+      studentProfileId,
+      { mentor: mentorId },
+      { new: true, runValidators: true }
+    ).populate('mentor', 'name email')
+    if (!profile) throw new AppError('Student profile not found.', 404)
+    return successResponse(res, { profile }, 'Mentor assigned successfully')
+  } catch (err) {
+    next(err)
+  }
+}
+
 export async function createOfficerAccount(req, res, next) {
   try {
     const { name, email, password, phone } = req.body
@@ -196,6 +256,8 @@ export default {
   getUsers,
   updateUserStatus,
   createOfficerAccount,
+  createStaffAccount,
+  assignMentor,
   getDepartments,
   createDepartment,
   getAuditLogs

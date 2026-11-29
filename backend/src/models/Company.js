@@ -72,6 +72,10 @@ const companySchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    recruiters: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    }],
   },
   {
     timestamps: true,

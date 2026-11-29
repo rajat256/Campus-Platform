@@ -109,6 +109,56 @@ export async function getMonthlyPlacementTrends(year = new Date().getFullYear())
   return trends
 }
 
+export async function getSkillDemandStats() {
+  const drives = await PlacementDrive.find({ status: { $ne: 'cancelled' } }).select('eligibility.requiredSkills')
+  const demand = new Map()
+  drives.forEach(drive => {
+    ;(drive.eligibility?.requiredSkills || []).forEach(skill => {
+      const normalized = String(skill).trim()
+      if (normalized) demand.set(normalized, (demand.get(normalized) || 0) + 1)
+    })
+  })
+  return [...demand.entries()]
+    .map(([skill, demandCount]) => ({ skill, demandCount }))
+    .sort((a, b) => b.demandCount - a.demandCount)
+    .slice(0, 20)
+}
+
+export async function getCompanyConversionStats() {
+  const stats = await Application.aggregate([
+    { $group: { _id: '$drive', applications: { $sum: 1 }, selected: { $sum: { $cond: [{ $eq: ['$status', 'selected'] }, 1, 0] } }, withdrawn: { $sum: { $cond: [{ $eq: ['$status', 'withdrawn'] }, 1, 0] } } } }
+  ])
+  const driveIds = stats.map(item => item._id)
+  const drives = await PlacementDrive.find({ _id: { $in: driveIds } }).populate('company', 'name')
+  const byDrive = new Map(drives.map(drive => [drive._id.toString(), drive]))
+  return stats.map(item => {
+    const drive = byDrive.get(item._id.toString())
+    return {
+      company: drive?.company?.name || 'Unknown',
+      drive: drive?.title || 'Unknown',
+      applications: item.applications,
+      selected: item.selected,
+      withdrawn: item.withdrawn,
+      conversionRate: item.applications ? Math.round((item.selected / item.applications) * 100) : 0
+    }
+  }).sort((a, b) => b.applications - a.applications)
+}
+
+export async function getSemesterStats() {
+  const profiles = await StudentProfile.find({}).select('currentSemester user')
+  const semesters = new Map()
+  for (const profile of profiles) {
+    const semester = profile.currentSemester || 0
+    if (!semester) continue
+    if (!semesters.has(semester)) semesters.set(semester, { semester, students: 0, placed: 0 })
+    semesters.get(semester).students += 1
+  }
+  for (const [, row] of semesters) {
+    row.placed = await Application.countDocuments({ student: { $in: profiles.filter(p => p.currentSemester === row.semester).map(p => p.user) }, status: 'selected' })
+  }
+  return [...semesters.values()].sort((a, b) => a.semester - b.semester)
+}
+
 export async function getAdminDashboardStats() {
   const [
     totalUsers,
@@ -146,5 +196,8 @@ export default {
   getOfficerDashboardStats,
   getDepartmentWiseStats,
   getMonthlyPlacementTrends,
+  getSkillDemandStats,
+  getCompanyConversionStats,
+  getSemesterStats,
   getAdminDashboardStats
 }

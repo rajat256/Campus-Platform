@@ -5,6 +5,8 @@ import {
   getUsers,
   updateUserStatus,
   createOfficerAccount,
+  createStaffAccount,
+  assignMentor,
   getDepartments,
   createDepartment,
   getAuditLogs
@@ -12,7 +14,10 @@ import {
 import {
   getOfficerDashboardStats,
   getDepartmentWiseStats,
-  getMonthlyPlacementTrends
+  getMonthlyPlacementTrends,
+  getSkillDemandStats,
+  getCompanyConversionStats,
+  getSemesterStats
 } from '../services/analyticsService.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store } from '../store.js'
@@ -91,6 +96,27 @@ router.get('/analytics/monthly-trends', requireRole('placement_officer', 'admin'
   }
 })
 
+router.get('/analytics/skill-demand', requireRole('placement_officer', 'recruiter', 'faculty_mentor', 'admin'), async (_req, res, next) => {
+  try {
+    const skillDemand = isDatabaseConnected() ? await getSkillDemandStats() : []
+    return successResponse(res, { skillDemand })
+  } catch (err) { next(err) }
+})
+
+router.get('/analytics/company-conversion', requireRole('placement_officer', 'recruiter', 'admin'), async (_req, res, next) => {
+  try {
+    const companyConversion = isDatabaseConnected() ? await getCompanyConversionStats() : []
+    return successResponse(res, { companyConversion })
+  } catch (err) { next(err) }
+})
+
+router.get('/analytics/semester-stats', requireRole('placement_officer', 'faculty_mentor', 'admin'), async (_req, res, next) => {
+  try {
+    const semesterStats = isDatabaseConnected() ? await getSemesterStats() : []
+    return successResponse(res, { semesterStats })
+  } catch (err) { next(err) }
+})
+
 // Strict admin-only operations
 router.use(requireRole('admin'))
 
@@ -108,6 +134,18 @@ router.post(
   ],
   createOfficerAccount
 )
+router.post(
+  '/users/staff',
+  [
+    body('name').trim().notEmpty().withMessage('Name is required'),
+    body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
+    body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
+    body('role').isIn(['placement_officer', 'faculty_mentor', 'recruiter']).withMessage('Invalid staff role'),
+    validateRequest
+  ],
+  createStaffAccount
+)
+router.patch('/mentors/assign', assignMentor)
 
 router.get('/departments', getDepartments)
 router.post(

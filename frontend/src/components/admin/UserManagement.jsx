@@ -59,6 +59,8 @@ export default function UserManagement({
           <option value="ALL">All Account Roles</option>
           <option value="student">Students</option>
           <option value="placement_officer">Placement Officers</option>
+          <option value="faculty_mentor">Faculty Mentors</option>
+          <option value="recruiter">Recruiters</option>
           <option value="admin">Administrators</option>
         </select>
       </div>
