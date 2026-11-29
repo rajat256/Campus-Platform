@@ -82,6 +82,7 @@ export const api = {
   updateDrive: (id, payload) => client.put(`/drives/${id}`, payload),
   publishDrive: (id) => client.patch(`/drives/${id}/publish`),
   closeDrive: (id) => client.patch(`/drives/${id}/close`),
+  deleteDrive: (id) => client.delete(`/drives/${id}`),
   cancelDrive: (id) => client.patch(`/drives/${id}/cancel`),
   getEligibleStudents: (id) => client.get(`/drives/${id}/eligible-students`),
 

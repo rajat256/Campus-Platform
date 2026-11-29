@@ -14,7 +14,7 @@ export async function getDrives(req, res, next) {
     const { search, page = 1, limit = 10, status, companyId, employmentType } = req.query
 
     if (!isDatabaseConnected()) {
-      let filtered = store.drives
+      let filtered = store.drives.filter((drive) => !drive.archivedAt)
       if (req.user?.role === 'student') {
         filtered = filtered.filter((d) => ['published', 'open'].includes(d.status))
       } else if (status) {
@@ -28,7 +28,7 @@ export async function getDrives(req, res, next) {
       return paginatedResponse(res, filtered, page, limit, filtered.length)
     }
 
-    const filter = {}
+    const filter = { archivedAt: null }
     if (req.user.role === 'student') {
       filter.status = { $in: ['published', 'open'] }
     } else if (status) {
@@ -79,11 +79,11 @@ export async function getDriveById(req, res, next) {
   try {
     if (!isDatabaseConnected()) {
       const drive = store.drives.find((d) => (d._id || d.id) === req.params.id)
-      if (!drive) throw new AppError('Placement drive not found.', 404)
+      if (!drive || drive.archivedAt) throw new AppError('Placement drive not found.', 404)
       return successResponse(res, { drive, applicantsCount: drive.applicantsCount || 0 })
     }
 
-    const drive = await PlacementDrive.findById(req.params.id)
+    const drive = await PlacementDrive.findOne({ _id: req.params.id, archivedAt: null })
       .populate('company', 'name description logo industry website tier headquarters')
       .populate('eligibility.departments', 'name code')
       .populate('createdBy', 'name email')
@@ -217,6 +217,28 @@ export async function closeDrive(req, res, next) {
   }
 }
 
+export async function archiveDrive(req, res, next) {
+  try {
+    if (!isDatabaseConnected()) {
+      const drive = store.drives.find((item) => (item._id || item.id) === req.params.id)
+      if (!drive || drive.archivedAt) throw new AppError('Placement drive not found.', 404)
+      drive.archivedAt = new Date().toISOString()
+      drive.status = 'cancelled'
+      return successResponse(res, null, 'Placement drive removed')
+    }
+
+    const drive = await PlacementDrive.findOne({ _id: req.params.id, archivedAt: null })
+    if (!drive) throw new AppError('Placement drive not found.', 404)
+    drive.archivedAt = new Date()
+    drive.status = 'cancelled'
+    await drive.save()
+
+    return successResponse(res, null, 'Placement drive removed')
+  } catch (err) {
+    next(err)
+  }
+}
+
 export async function cancelDrive(req, res, next) {
   try {
     if (!isDatabaseConnected()) {
@@ -240,6 +262,7 @@ export async function getEligibleStudents(req, res, next) {
   try {
     if (!isDatabaseConnected()) {
       const drive = store.drives.find((d) => (d._id || d.id) === req.params.id)
+      if (!drive || drive.archivedAt) throw new AppError('Placement drive not found.', 404)
       return successResponse(res, {
         eligibleCount: store.users.filter((u) => u.role === 'student').length,
         ineligibleCount: 0,
@@ -247,7 +270,7 @@ export async function getEligibleStudents(req, res, next) {
       })
     }
 
-    const drive = await PlacementDrive.findById(req.params.id)
+    const drive = await PlacementDrive.findOne({ _id: req.params.id, archivedAt: null })
     if (!drive) throw new AppError('Placement drive not found.', 404)
 
     const profiles = await StudentProfile.find()
@@ -280,6 +303,7 @@ export default {
   updateDrive,
   publishDrive,
   closeDrive,
+  archiveDrive,
   cancelDrive,
   getEligibleStudents
 }

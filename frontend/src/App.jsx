@@ -334,6 +334,18 @@ export default function App() {
     }
   }
 
+  const handleDeleteDrive = async (driveId) => {
+    try {
+      await api.deleteDrive(driveId)
+      setDrives((prev) => prev.filter((drive) => drive._id !== driveId))
+      notify('Placement drive removed. Existing applications are preserved.', 'success')
+      return true
+    } catch (err) {
+      notify(err.message || 'Failed to remove placement drive', 'error')
+      return false
+    }
+  }
+
   const handleUpdateApplicationStatus = async (appId, status) => {
     try {
       await api.updateApplicationStatus(appId, status)
@@ -550,6 +562,7 @@ export default function App() {
                   onCreateCompany={handleCreateCompany}
                   onPublishDrive={handlePublishDrive}
                   onCloseDrive={handleCloseDrive}
+                  onDeleteDrive={handleDeleteDrive}
                   onRefresh={refreshData}
                 />
               )}
@@ -591,7 +604,7 @@ export default function App() {
           {user.role === 'recruiter' && (
             <>
               {currentView === 'Overview' && <OfficerOverview analytics={analytics} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
-              {currentView === 'Placement Drives' && <DrivesManagement drives={drives} companies={companies} onCreateDrive={handleCreateDrive} onPublishDrive={handlePublishDrive} onCloseDrive={handleCloseDrive} onRefresh={refreshData} />}
+              {currentView === 'Placement Drives' && <DrivesManagement drives={drives} companies={companies} onCreateDrive={handleCreateDrive} onPublishDrive={handlePublishDrive} onCloseDrive={handleCloseDrive} onDeleteDrive={handleDeleteDrive} onRefresh={refreshData} />}
               {currentView === 'Applicants' && <ApplicantsManagement applications={applications} drives={drives} onUpdateStatus={handleUpdateApplicationStatus} onBulkShortlist={handleBulkShortlist} onExportCSV={handleExportCSV} />}
               {currentView === 'Interview Rounds' && <RoundsManagement drives={drives} />}
             </>
@@ -644,6 +657,7 @@ export default function App() {
                   onCreateCompany={handleCreateCompany}
                   onPublishDrive={handlePublishDrive}
                   onCloseDrive={handleCloseDrive}
+                  onDeleteDrive={handleDeleteDrive}
                   onRefresh={refreshData}
                 />
               )}

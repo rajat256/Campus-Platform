@@ -5,6 +5,7 @@ import {
   Search,
   Building2,
   Calendar,
+  Trash2,
   X
 } from 'lucide-react'
 
@@ -14,7 +15,8 @@ export default function DrivesManagement({
   onCreateDrive,
   onCreateCompany,
   onPublishDrive,
-  onCloseDrive
+  onCloseDrive,
+  onDeleteDrive
 }) {
   const [showModal, setShowModal] = useState(false)
   const [showNewCompanyForm, setShowNewCompanyForm] = useState(false)
@@ -39,6 +41,18 @@ export default function DrivesManagement({
   )
   const [submitting, setSubmitting] = useState(false)
   const [driveError, setDriveError] = useState('')
+  const [removingDriveId, setRemovingDriveId] = useState('')
+
+  const handleRemoveDrive = async (drive) => {
+    if (!window.confirm(`Remove "${drive.title}" from active placement drives? Existing applications will be preserved.`)) return
+    const driveId = drive._id || drive.id
+    setRemovingDriveId(driveId)
+    try {
+      await onDeleteDrive(driveId)
+    } finally {
+      setRemovingDriveId('')
+    }
+  }
 
   const handleAddCompany = async () => {
     const name = newCompanyName.trim()
@@ -232,6 +246,19 @@ export default function DrivesManagement({
                 </span>
 
                 <div className="flex items-center gap-2">
+                  {onDeleteDrive && (
+                    <button
+                      type="button"
+                      disabled={removingDriveId === (drive._id || drive.id)}
+                      onClick={() => handleRemoveDrive(drive)}
+                      className="px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 text-xs font-semibold transition disabled:opacity-60 cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <Trash2 className="w-3 h-3" />
+                        {removingDriveId === (drive._id || drive.id) ? 'Removing...' : 'Remove Drive'}
+                      </span>
+                    </button>
+                  )}
                   {!isPublished ? (
                     <button
                       onClick={() => onPublishDrive(drive._id)}

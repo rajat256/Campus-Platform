@@ -7,6 +7,7 @@ import {
   updateDrive,
   publishDrive,
   closeDrive,
+  archiveDrive,
   cancelDrive,
   getEligibleStudents
 } from '../controllers/driveController.js'
@@ -38,6 +39,7 @@ router.post(
 )
 
 router.put('/:id', requireRole('placement_officer', 'recruiter', 'admin'), updateDrive)
+router.delete('/:id', requireRole('placement_officer', 'recruiter', 'admin'), archiveDrive)
 router.patch('/:id/publish', requireRole('placement_officer', 'recruiter', 'admin'), publishDrive)
 router.patch('/:id/close', requireRole('placement_officer', 'recruiter', 'admin'), closeDrive)
 router.patch('/:id/cancel', requireRole('placement_officer', 'recruiter', 'admin'), cancelDrive)

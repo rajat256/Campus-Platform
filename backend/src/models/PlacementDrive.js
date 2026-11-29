@@ -41,7 +41,8 @@ const placementDriveSchema = new mongoose.Schema({
   },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   publishedAt: { type: Date },
-  closedAt: { type: Date }
+  closedAt: { type: Date },
+  archivedAt: { type: Date, default: null, index: true }
 }, { timestamps: true })
 
 placementDriveSchema.index({ status: 1, deadline: 1 })

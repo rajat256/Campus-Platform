@@ -187,11 +187,11 @@ export async function getDashboard(req, res, next) {
       return successResponse(res, {
         profileCompletion: 85,
         isAcademicVerified: true,
-        totalPublishedDrives: store.drives.length,
-        eligibleDrivesCount: store.drives.length,
+        totalPublishedDrives: store.drives.filter((drive) => !drive.archivedAt).length,
+        eligibleDrivesCount: store.drives.filter((drive) => !drive.archivedAt).length,
         totalApplications: myApps.length,
         shortlistedApplications: myApps.filter((a) => a.status === 'technical_interview').length,
-        upcomingDeadlines: store.drives.slice(0, 3),
+        upcomingDeadlines: store.drives.filter((drive) => !drive.archivedAt).slice(0, 3),
         recentNotifications: store.notifications,
         readinessScore: student?.readinessScore || 78
       })
@@ -204,7 +204,7 @@ export async function getDashboard(req, res, next) {
 
     const now = new Date()
     const [allPublishedDrives, myApplications, recentNotifications] = await Promise.all([
-      PlacementDrive.find({ status: { $in: ['published', 'open'] } }).populate('company', 'name logo').sort({ deadline: 1 }),
+      PlacementDrive.find({ status: { $in: ['published', 'open'] }, archivedAt: null }).populate('company', 'name logo').sort({ deadline: 1 }),
       Application.find({ student: req.user._id }),
       Notification.find({ recipient: req.user._id }).sort({ createdAt: -1 }).limit(5)
     ])
@@ -263,7 +263,8 @@ export async function getOpportunities(req, res, next) {
       const appMap = new Map()
       studentApps.forEach((a) => appMap.set(a.drive?._id || a.drive?.id || a.drive, a))
 
-      const enriched = store.drives.map((d) => {
+      const activeDrives = store.drives.filter((drive) => !drive.archivedAt)
+      const enriched = activeDrives.map((d) => {
         const { isEligible, reasons } = checkEligibility(student, d)
         const app = appMap.get(d._id || d.id) || null
         const recommendation = calculateOpportunityMatch(student, d)
@@ -281,7 +282,7 @@ export async function getOpportunities(req, res, next) {
     }
 
     const profile = await StudentProfile.findOne({ user: req.user._id }).populate('department')
-    const filter = { status: { $in: ['published', 'open'] } }
+    const filter = { status: { $in: ['published', 'open'] }, archivedAt: null }
 
     if (type) filter.employmentType = type
     if (departmentId) filter['eligibility.departments'] = departmentId
@@ -334,12 +335,13 @@ export async function checkDriveEligibility(req, res, next) {
   try {
     if (!isDatabaseConnected()) {
       const drive = store.drives.find((d) => (d._id || d.id) === req.params.id)
+      if (!drive || drive.archivedAt) throw new AppError('Placement drive not found.', 404)
       const student = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
       const result = checkEligibility(student, drive)
       return successResponse(res, { drive, ...result })
     }
 
-    const drive = await PlacementDrive.findById(req.params.id)
+    const drive = await PlacementDrive.findOne({ _id: req.params.id, archivedAt: null })
       .populate('company', 'name logo')
       .populate('eligibility.departments', 'name code')
 
@@ -401,6 +403,9 @@ export async function submitApplication(req, res, next) {
     if (!isDatabaseConnected()) {
       const drive = store.drives.find((d) => (d._id || d.id) === driveId)
       if (!drive) throw new AppError('Placement drive not found.', 404)
+      if (drive.archivedAt || !['published', 'open'].includes(drive.status)) {
+        throw new AppError('Drive is either unavailable or closed for applications.', 400)
+      }
       const student = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
 
       const existing = store.applications.find((a) => (a.drive?._id || a.drive?.id || a.drive) === driveId && (a.student?._id || a.student) === (req.user._id || req.user.id))
@@ -421,7 +426,7 @@ export async function submitApplication(req, res, next) {
       return successResponse(res, { application: newApp }, 'Application submitted successfully', 201)
     }
 
-    const drive = await PlacementDrive.findById(driveId).populate('company', 'name')
+    const drive = await PlacementDrive.findOne({ _id: driveId, archivedAt: null }).populate('company', 'name')
     if (!drive || !['published', 'open'].includes(drive.status)) {
       throw new AppError('Drive is either unavailable or closed for applications.', 400)
     }
