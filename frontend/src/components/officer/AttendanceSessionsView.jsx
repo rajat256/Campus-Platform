@@ -13,6 +13,7 @@ export default function AttendanceSessionsView() {
   const [sessionDate, setSessionDate] = useState(localDateTime(new Date()))
   const [closesAt, setClosesAt] = useState(localDateTime(new Date(Date.now() + 60 * 60 * 1000)))
   const [createdCode, setCreatedCode] = useState('')
+  const [createdExpiresAt, setCreatedExpiresAt] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -35,10 +36,12 @@ export default function AttendanceSessionsView() {
     setSaving(true)
     setError('')
     setCreatedCode('')
+    setCreatedExpiresAt('')
     try {
       const response = await api.createAttendanceSession({ title, sessionDate, closesAt })
       const data = response.data || response
       setCreatedCode(data.sessionCode)
+      setCreatedExpiresAt(data.session.closesAt)
       setSessions((items) => [data.session, ...items])
       setTitle('')
     } catch (requestError) {
@@ -65,7 +68,12 @@ export default function AttendanceSessionsView() {
       {error && <div className="portal-alert portal-alert-error">{error}</div>}
       {createdCode && (
         <div className="portal-alert portal-alert-success attendance-created-code">
-          <div><strong>Session created.</strong><span>Share this code with attendees now. It cannot be viewed again.</span><code>{createdCode}</code></div>
+          <div>
+            <strong>Session created.</strong>
+            <span>Share this code with attendees now. It cannot be viewed again.</span>
+            {createdExpiresAt && <span>Code expires: {new Date(createdExpiresAt).toLocaleString()}</span>}
+            <code>{createdCode}</code>
+          </div>
           <button className="portal-secondary" onClick={copyCode}><Copy size={15} /> Copy code</button>
         </div>
       )}
@@ -83,7 +91,11 @@ export default function AttendanceSessionsView() {
             <div className="managed-session-list">
               {sessions.map((session) => (
                 <article key={session._id} className="managed-session-item">
-                  <div><strong>{session.title}</strong><span>{new Date(session.sessionDate).toLocaleString()}</span></div>
+                  <div>
+                    <strong>{session.title}</strong>
+                    <span>Starts: {new Date(session.sessionDate).toLocaleString()}</span>
+                    {session.closesAt && <span>Code expires: {new Date(session.closesAt).toLocaleString()}</span>}
+                  </div>
                   <div className="managed-session-count">{session.attendanceCount || 0} present</div>
                   <span className={session.isOpen === false ? 'portal-status-neutral' : 'portal-status-pill'}>{session.isOpen === false ? 'Closed' : 'Open'}</span>
                 </article>
