@@ -392,6 +392,18 @@ export default function App() {
     }
   }
 
+  const handleDeleteCompany = async (companyId) => {
+    try {
+      await api.deleteCompany(companyId)
+      setCompanies((prev) => prev.filter((company) => (company._id || company.id) !== companyId))
+      notify('Company removed from active partners. Existing drives are unchanged.', 'success')
+      return true
+    } catch (err) {
+      notify(err.message || 'Failed to remove company', 'error')
+      return false
+    }
+  }
+
   const handleUpdateUserStatus = async (userId, isActive) => {
     try {
       await api.updateUserStatus(userId, isActive)
@@ -557,6 +569,7 @@ export default function App() {
                 <CompaniesManagement
                   companies={companies}
                   onCreateCompany={handleCreateCompany}
+                  onDeleteCompany={handleDeleteCompany}
                   onRefresh={refreshData}
                 />
               )}

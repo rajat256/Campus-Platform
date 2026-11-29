@@ -7,12 +7,14 @@ import {
   Globe,
   Mail,
   MapPin,
-  X
+  X,
+  Trash2
 } from 'lucide-react'
 
 export default function CompaniesManagement({
   companies = [],
   onCreateCompany,
+  onDeleteCompany,
   onRefresh
 }) {
   const [showModal, setShowModal] = useState(false)
@@ -24,6 +26,18 @@ export default function CompaniesManagement({
   const [location, setLocation] = useState('Bengaluru, India')
   const [description, setDescription] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [deletingCompanyId, setDeletingCompanyId] = useState('')
+
+  const handleRemoveCompany = async (company) => {
+    const companyId = company._id || company.id
+    if (!companyId || !window.confirm(`Remove ${company.name} from active companies? Existing drives will remain unchanged.`)) return
+    setDeletingCompanyId(companyId)
+    try {
+      await onDeleteCompany(companyId)
+    } finally {
+      setDeletingCompanyId('')
+    }
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -127,16 +141,29 @@ export default function CompaniesManagement({
 
             <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
               <span className="text-[11px] text-slate-500">Tier-1 Corporate Lead</span>
-              {company.website && (
-                <a
-                  href={company.website}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-medium"
-                >
-                  Visit Website <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
+              <div className="flex items-center gap-3">
+                {company.website && (
+                  <a
+                    href={company.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-medium"
+                  >
+                    Visit Website <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+                {onDeleteCompany && (
+                  <button
+                    type="button"
+                    disabled={deletingCompanyId === (company._id || company.id)}
+                    onClick={() => handleRemoveCompany(company)}
+                    className="text-xs text-red-400 hover:text-red-300 disabled:opacity-60 flex items-center gap-1 font-medium"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    {deletingCompanyId === (company._id || company.id) ? 'Removing…' : 'Remove'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ))}

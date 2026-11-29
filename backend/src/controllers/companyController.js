@@ -9,7 +9,7 @@ export async function getCompanies(req, res, next) {
     const { search, page = 1, limit = 10, industry } = req.query
 
     if (!isDatabaseConnected()) {
-      let filtered = store.companies
+      let filtered = store.companies.filter((company) => company.isActive !== false)
       if (industry) filtered = filtered.filter((c) => c.industry === industry)
       if (search) {
         filtered = filtered.filter((c) =>
@@ -126,7 +126,8 @@ export async function deleteCompany(req, res, next) {
   try {
     if (!isDatabaseConnected()) {
       const company = store.companies.find((c) => (c._id || c.id) === req.params.id)
-      if (company) company.isActive = false
+      if (!company) throw new AppError('Company not found.', 404)
+      company.isActive = false
       return successResponse(res, null, 'Company deactivated')
     }
 
