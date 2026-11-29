@@ -21,10 +21,15 @@ export default function EligibilityModal({ drive, profile, onApply, onClose }) {
   const studentBranch = (profile?.branch || '').toUpperCase()
   const studentBatch = Number(profile?.graduationBatch || 2027)
 
-  const minCgpa = Number(drive.eligibility?.minCgpa || 6.0)
-  const maxBacklogs = Number(drive.eligibility?.maxActiveBacklogs ?? 0)
-  const eligibleBranches = (drive.eligibility?.allowedBranches || []).map((b) => b.toUpperCase())
-  const eligibleBatches = drive.eligibility?.allowedBatches || [2027]
+  const minCgpa = Number(drive.eligibility?.minimumCgpa ?? drive.eligibility?.minCgpa ?? 6.0)
+  const maxBacklogs = Number(drive.eligibility?.maximumBacklogs ?? drive.eligibility?.maxActiveBacklogs ?? 0)
+  const eligibleBranches = [
+    ...(drive.eligibility?.allowedBranches || []),
+    ...(drive.eligibility?.departments || []).flatMap((department) =>
+      typeof department === 'string' ? [department] : department ? [department.code, department.name] : []
+    )
+  ].map((branch) => String(branch).toUpperCase())
+  const eligibleBatches = drive.eligibility?.allowedBatches || drive.eligibility?.graduationBatches || [2027]
 
   const criteria = [
     {

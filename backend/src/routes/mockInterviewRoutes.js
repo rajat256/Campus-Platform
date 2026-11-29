@@ -8,7 +8,7 @@ import {
 import { requireAuth, requireRole } from '../middleware/auth.js'
 
 const router = Router()
-router.use(requireAuth, requireRole('placement_officer', 'admin'))
+router.use(requireAuth, requireRole('placement_officer', 'faculty_mentor', 'admin'))
 
 router.get('/', listManagedMockInterviews)
 router.get('/students', listMockInterviewStudents)

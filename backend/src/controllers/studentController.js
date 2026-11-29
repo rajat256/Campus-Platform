@@ -6,6 +6,7 @@ import User from '../models/User.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store, createId } from '../store.js'
 import { checkEligibility } from '../services/eligibilityEngine.js'
+import { calculateOpportunityMatch } from '../services/recommendationService.js'
 import { notifyAndEmit } from '../services/notificationService.js'
 import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
 
@@ -49,7 +50,8 @@ export async function updateProfile(req, res, next) {
       activeBacklogs,
       branch,
       graduationBatch,
-      departmentCode
+      departmentCode,
+      careerPreferences
     } = req.body
 
     if (!isDatabaseConnected()) {
@@ -75,6 +77,7 @@ export async function updateProfile(req, res, next) {
           user.departmentCode = departmentCode
           if (user.department) user.department.code = departmentCode
         }
+        if (careerPreferences !== undefined) user.careerPreferences = careerPreferences
       }
       return successResponse(res, { profile: user, user }, 'Profile updated successfully')
     }
@@ -92,6 +95,7 @@ export async function updateProfile(req, res, next) {
     if (githubUrl !== undefined) profile.githubUrl = githubUrl
     if (linkedinUrl !== undefined) profile.linkedinUrl = linkedinUrl
     if (portfolioUrl !== undefined) profile.portfolioUrl = portfolioUrl
+    if (careerPreferences !== undefined) profile.careerPreferences = careerPreferences
     if (collegeName !== undefined) profile.collegeName = collegeName
     if (currentSemester !== undefined) profile.currentSemester = Number(currentSemester)
 
@@ -115,6 +119,29 @@ export async function updateProfile(req, res, next) {
     const updatedUser = await User.findById(req.user._id).select('-passwordHash')
     const updated = await StudentProfile.findById(profile._id).populate('department')
     return successResponse(res, { profile: updated, user: updatedUser }, 'Profile updated successfully')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function uploadCoverLetter(req, res, next) {
+  try {
+    if (!req.file) throw new AppError('No cover-letter file was uploaded.', 400)
+    const coverLetter = {
+      url: `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`,
+      fileName: req.file.originalname,
+      uploadedAt: new Date()
+    }
+    if (!isDatabaseConnected()) {
+      const user = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
+      if (user) user.coverLetter = coverLetter
+      return successResponse(res, { coverLetter }, 'Cover letter uploaded successfully', 201)
+    }
+    const profile = await StudentProfile.findOne({ user: req.user._id })
+    if (!profile) throw new AppError('Student profile not found.', 404)
+    profile.coverLetter = coverLetter
+    await profile.save()
+    return successResponse(res, { coverLetter: profile.coverLetter }, 'Cover letter uploaded successfully', 201)
   } catch (err) {
     next(err)
   }
@@ -239,14 +266,17 @@ export async function getOpportunities(req, res, next) {
       const enriched = store.drives.map((d) => {
         const { isEligible, reasons } = checkEligibility(student, d)
         const app = appMap.get(d._id || d.id) || null
+        const recommendation = calculateOpportunityMatch(student, d)
         return {
           ...d,
           isEligible,
           eligibilityReasons: reasons,
+          recommendation,
           hasApplied: Boolean(app),
           application: app
         }
       })
+      enriched.sort((a, b) => (b.recommendation?.score || 0) - (a.recommendation?.score || 0))
       return paginatedResponse(res, enriched, page, limit, enriched.length)
     }
 
@@ -281,12 +311,14 @@ export async function getOpportunities(req, res, next) {
     const enrichedDrives = drives.map((drive) => {
       const driveObj = drive.toObject()
       const { isEligible, reasons } = checkEligibility(profile, drive)
+      const recommendation = calculateOpportunityMatch(profile, drive)
       const application = appMap.get(drive._id.toString()) || null
 
       return {
         ...driveObj,
         isEligible,
         eligibilityReasons: reasons,
+        recommendation,
         hasApplied: Boolean(application),
         application
       }
@@ -492,6 +524,7 @@ export default {
   getProfile,
   updateProfile,
   uploadResumeFile,
+  uploadCoverLetter,
   getDashboard,
   getOpportunities,
   checkDriveEligibility,

@@ -26,6 +26,11 @@ const applicationSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    coverLetter: {
+      url: { type: String, default: null },
+      fileName: { type: String, default: null },
+      uploadedAt: { type: Date, default: null },
+    },
     resumeUsedUrl: {
       type: String,
       required: true,

@@ -180,6 +180,21 @@ const studentProfileSchema = new mongoose.Schema(
           type: String,
           trim: true,
           maxlength: 2000
+        },
+        supervisorName: {
+          type: String,
+          trim: true,
+          maxlength: 120
+        },
+        supervisorFeedback: {
+          type: String,
+          trim: true,
+          maxlength: 2000
+        },
+        completionStatus: {
+          type: String,
+          enum: ['ongoing', 'completed', 'approved'],
+          default: 'ongoing'
         }
       }
     ],
@@ -239,11 +254,27 @@ const studentProfileSchema = new mongoose.Schema(
         default: null,
       },
     },
+    coverLetter: {
+      url: { type: String, default: null },
+      fileName: { type: String, default: null },
+      uploadedAt: { type: Date, default: null },
+    },
     readinessScore: {
       type: Number,
       min: 0,
       max: 100,
       default: 0,
+    },
+    mentor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
+    careerPreferences: {
+      employmentTypes: [{ type: String, trim: true }],
+      preferredLocations: [{ type: String, trim: true }],
+      targetRoles: [{ type: String, trim: true }],
     },
   },
   {

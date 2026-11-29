@@ -3,6 +3,7 @@ import {
   getProfile,
   updateProfile,
   uploadResumeFile,
+  uploadCoverLetter,
   getDashboard,
   getOpportunities,
   checkDriveEligibility,
@@ -11,7 +12,7 @@ import {
   withdrawApplication
 } from '../controllers/studentController.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
-import { uploadResume } from '../middleware/upload.js'
+import { uploadResume, uploadCoverLetter as uploadCoverLetterDocument } from '../middleware/upload.js'
 
 const router = Router()
 
@@ -21,6 +22,7 @@ router.use(requireAuth, requireRole('student'))
 router.get('/profile', getProfile)
 router.put('/profile', updateProfile)
 router.post('/profile/resume', uploadResume.single('resume'), uploadResumeFile)
+router.post('/profile/cover-letter', uploadCoverLetterDocument.single('coverLetter'), uploadCoverLetter)
 
 router.get('/dashboard', getDashboard)
 router.get('/opportunities', getOpportunities)

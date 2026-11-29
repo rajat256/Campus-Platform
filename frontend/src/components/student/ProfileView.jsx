@@ -23,7 +23,8 @@ export default function ProfileView({
   user,
   profile,
   onSaveProfile,
-  onUploadResume
+  onUploadResume,
+  onUploadCoverLetter
 }) {
   const { theme, setTheme } = useThemeStore()
 
@@ -62,6 +63,8 @@ export default function ProfileView({
   const [saving, setSaving] = useState(false)
   const [resumeFile, setResumeFile] = useState(null)
   const [uploadingResume, setUploadingResume] = useState(false)
+  const [coverLetterFile, setCoverLetterFile] = useState(null)
+  const [uploadingCoverLetter, setUploadingCoverLetter] = useState(false)
   const [activeTab, setActiveTab] = useState('academic') // 'academic' | 'skills' | 'projects' | 'resume' | 'settings'
 
   // Initialize & synchronize when user/profile changes
@@ -217,6 +220,21 @@ export default function ProfileView({
   }
 
   const currentResume = profile?.resume || user?.resume || (resumeFile ? { fileName: resumeFile.name } : null)
+  const currentCoverLetter = profile?.coverLetter || user?.coverLetter || (coverLetterFile ? { fileName: coverLetterFile.name } : null)
+
+  const handleCoverLetterChange = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setCoverLetterFile(file)
+    setUploadingCoverLetter(true)
+    try {
+      const formData = new FormData()
+      formData.append('coverLetter', file)
+      await onUploadCoverLetter?.(formData)
+    } finally {
+      setUploadingCoverLetter(false)
+    }
+  }
 
   const quickSkills = [
     'Docker',
@@ -789,6 +807,19 @@ export default function ProfileView({
                 </button>
               )}
             </div>
+          </div>
+
+          <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">Cover Letter</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                {currentCoverLetter?.fileName || 'Upload a PDF or Word cover letter'}
+              </p>
+            </div>
+            <label className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer transition">
+              {uploadingCoverLetter ? 'Uploading...' : 'Choose Cover Letter'}
+              <input type="file" accept=".pdf,.doc,.docx" onChange={handleCoverLetterChange} className="hidden" />
+            </label>
           </div>
 
           {/* Professional Links */}

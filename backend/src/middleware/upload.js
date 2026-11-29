@@ -38,4 +38,16 @@ export const uploadImage = multer({
   }
 })
 
-export default { uploadResume, uploadImage }
+export const uploadCoverLetter = multer({
+  storage: memoryStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_RESUME_TYPES.includes(file.mimetype)) {
+      cb(null, true)
+    } else {
+      cb(new Error('Invalid cover-letter format. Only PDF and Word documents are permitted.'))
+    }
+  }
+})
+
+export default { uploadResume, uploadImage, uploadCoverLetter }

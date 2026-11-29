@@ -35,7 +35,12 @@ function validateInternship(payload) {
     isCurrent: Boolean(payload.isCurrent),
     stipend,
     hasPpo: Boolean(payload.hasPpo),
-    description: String(payload.description || '').trim()
+    description: String(payload.description || '').trim(),
+    supervisorName: String(payload.supervisorName || '').trim(),
+    supervisorFeedback: String(payload.supervisorFeedback || '').trim(),
+    completionStatus: ['ongoing', 'completed', 'approved'].includes(payload.completionStatus)
+      ? payload.completionStatus
+      : 'ongoing'
   }
 }
 
