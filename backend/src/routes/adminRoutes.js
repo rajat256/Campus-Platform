@@ -17,7 +17,10 @@ import {
   getMonthlyPlacementTrends,
   getSkillDemandStats,
   getCompanyConversionStats,
-  getSemesterStats
+  getSemesterStats,
+  getOfficerDashboardStatsFromStore,
+  getDepartmentWiseStatsFromStore,
+  getMonthlyPlacementTrendsFromStore
 } from '../services/analyticsService.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store } from '../store.js'
@@ -33,20 +36,7 @@ router.use(requireAuth)
 router.get('/analytics/officer-stats', requireRole('placement_officer', 'admin'), async (_req, res, next) => {
   try {
     if (!isDatabaseConnected()) {
-      const studentsCount = store.users.filter((u) => u.role === 'student').length
-      const selectedCount = store.applications.filter((a) => a.status === 'selected').length
-      return successResponse(res, {
-        stats: {
-          totalStudents: studentsCount,
-          totalCompanies: store.companies.length,
-          totalDrives: store.drives.length,
-          totalApplications: store.applications.length,
-          selectedStudents: selectedCount,
-          placementPercentage: studentsCount > 0 ? Math.round((selectedCount / studentsCount) * 100) : 0,
-          activeDrives: store.drives.length,
-          upcomingDeadlines: store.drives.slice(0, 3)
-        }
-      })
+      return successResponse(res, { stats: getOfficerDashboardStatsFromStore(store) })
     }
     const stats = await getOfficerDashboardStats()
     return successResponse(res, { stats })
@@ -58,14 +48,7 @@ router.get('/analytics/officer-stats', requireRole('placement_officer', 'admin')
 router.get('/analytics/department-stats', requireRole('placement_officer', 'admin'), async (_req, res, next) => {
   try {
     if (!isDatabaseConnected()) {
-      return successResponse(res, {
-        departmentStats: [
-          { department: 'Computer Science & Engineering', code: 'CSE', registeredStudents: 120, placedStudents: 98, placementRate: 82 },
-          { department: 'Information Technology', code: 'IT', registeredStudents: 85, placedStudents: 66, placementRate: 78 },
-          { department: 'Electronics & Communication', code: 'ECE', registeredStudents: 95, placedStudents: 68, placementRate: 72 },
-          { department: 'Mechanical Engineering', code: 'ME', registeredStudents: 75, placedStudents: 48, placementRate: 64 }
-        ]
-      })
+      return successResponse(res, { departmentStats: getDepartmentWiseStatsFromStore(store) })
     }
     const departmentStats = await getDepartmentWiseStats()
     return successResponse(res, { departmentStats })
@@ -77,15 +60,9 @@ router.get('/analytics/department-stats', requireRole('placement_officer', 'admi
 router.get('/analytics/monthly-trends', requireRole('placement_officer', 'admin'), async (req, res, next) => {
   try {
     if (!isDatabaseConnected()) {
+      const year = req.query.year ? parseInt(req.query.year, 10) : undefined
       return successResponse(res, {
-        trends: [
-          { month: 'Jul', totalApplications: 12, selected: 2 },
-          { month: 'Aug', totalApplications: 24, selected: 6 },
-          { month: 'Sep', totalApplications: 45, selected: 15 },
-          { month: 'Oct', totalApplications: 68, selected: 28 },
-          { month: 'Nov', totalApplications: 92, selected: 42 },
-          { month: 'Dec', totalApplications: 110, selected: 58 }
-        ]
+        trends: getMonthlyPlacementTrendsFromStore(store.applications, year)
       })
     }
     const year = req.query.year ? parseInt(req.query.year, 10) : undefined

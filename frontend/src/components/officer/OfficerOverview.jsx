@@ -24,26 +24,48 @@ import {
 export default function OfficerOverview({
   drives = [],
   applications = [],
+  analytics = null,
+  departmentStats = [],
   onNavigate
 }) {
-  const departmentData = [
-    { department: 'CSE', placed: 85, total: 110 },
-    { department: 'IT', placed: 62, total: 80 },
-    { department: 'ECE', placed: 48, total: 75 },
-    { department: 'ME', placed: 32, total: 60 },
-    { department: 'EE', placed: 28, total: 55 }
-  ]
-
+  const departmentData = departmentStats.map((item) => ({
+    department: item.code || item.department,
+    placed: item.placedStudents || 0,
+    total: item.registeredStudents || 0
+  }))
+  const applicationStatusCounts = analytics?.applicationStatusCounts ||
+    applications.reduce((counts, application) => {
+      counts[application.status] = (counts[application.status] || 0) + 1
+      return counts
+    }, {})
+  const countStatuses = (statuses) => statuses.reduce(
+    (total, status) => total + (applicationStatusCounts[status] || 0),
+    0
+  )
   const statusDistribution = [
-    { name: 'Shortlisted', value: applications.filter((a) => a.status === 'shortlisted').length || 18, color: '#6366f1' },
-    { name: 'Interviewing', value: applications.filter((a) => ['technical_interview', 'hr_interview'].includes(a.status)).length || 12, color: '#8b5cf6' },
-    { name: 'Selected / Placed', value: applications.filter((a) => a.status === 'selected').length || 15, color: '#10b981' },
-    { name: 'Under Review', value: applications.filter((a) => ['applied', 'under_review'].includes(a.status)).length || 25, color: '#f59e0b' }
+    { name: 'Under Review', value: countStatuses(['applied', 'under_review']), color: '#f59e0b' },
+    { name: 'Shortlisted', value: countStatuses(['shortlisted']), color: '#6366f1' },
+    { name: 'Interviewing', value: countStatuses(['assessment_scheduled', 'technical_interview', 'hr_interview']), color: '#8b5cf6' },
+    { name: 'Selected / Placed', value: countStatuses(['selected']), color: '#10b981' },
+    { name: 'Not Selected', value: countStatuses(['rejected', 'withdrawn']), color: '#94a3b8' }
   ]
-
-  const totalRegistered = 380
-  const totalOffers = applications.filter((a) => a.status === 'selected').length || 42
-  const placementRate = Math.round((totalOffers / totalRegistered) * 100) || 78
+  const totalDrives = analytics?.totalDrives ?? drives.length
+  const activeDrives = analytics?.activeDrives ?? drives.filter((drive) => ['published', 'open'].includes(drive.status)).length
+  const totalApplications = analytics?.totalApplications ?? applications.length
+  const totalOffers = analytics?.selectedOffers ?? countStatuses(['selected'])
+  const totalStudents = analytics?.totalStudents || 0
+  const selectedStudentIds = new Set(
+    applications
+      .filter((application) => application.status === 'selected')
+      .map((application) => application.student?._id || application.student?.id || application.student)
+      .filter(Boolean)
+  )
+  const placedStudents = analytics?.selectedStudents ?? selectedStudentIds.size
+  const placementRate = analytics?.placementPercentage ??
+    (totalStudents > 0 ? Math.round((placedStudents / totalStudents) * 100) : 0)
+  const averagePackage = Number(analytics?.averagePackageLpa) || 0
+  const highestPackage = Number(analytics?.highestPackageLpa) || 0
+  const departmentNames = departmentStats.map((item) => item.code || item.department).filter(Boolean)
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -90,9 +112,9 @@ export default function OfficerOverview({
               <Briefcase className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{drives.length}</div>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{totalDrives}</div>
           <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-2 font-medium">
-            {drives.filter((d) => d.status === 'published').length} active drives accepting applications
+            {activeDrives} active drives accepting applications
           </p>
         </div>
 
@@ -103,9 +125,9 @@ export default function OfficerOverview({
               <FileText className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{applications.length || 76}</div>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{totalApplications}</div>
           <p className="text-[11px] text-indigo-600 dark:text-indigo-400 mt-2 font-medium">
-            Across CSE, IT, ECE, ME, and EE departments
+            Across {departmentStats.length} active departments
           </p>
         </div>
 
@@ -118,20 +140,22 @@ export default function OfficerOverview({
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{totalOffers}</div>
           <p className="text-[11px] text-violet-600 dark:text-violet-400 mt-2 font-medium">
-            Average Package: ₹12.4 LPA (Highest: ₹44.0 LPA)
+            {averagePackage > 0
+              ? `Average package: ₹${averagePackage.toFixed(1)} LPA (Highest: ₹${highestPackage.toFixed(1)} LPA)`
+              : 'Package data appears when an offer is confirmed.'}
           </p>
         </div>
 
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Batch Placement Rate</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Student Placement Rate</span>
             <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{placementRate}%</div>
           <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-2 font-medium">
-            Out of 380 eligible final-year candidates
+            {placedStudents} placed from {totalStudents} active students
           </p>
         </div>
       </div>
@@ -143,7 +167,7 @@ export default function OfficerOverview({
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">Department Placement Statistics</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Placed candidates vs total registered by engineering department</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Placed candidates vs registered students{departmentNames.length ? ` (${departmentNames.join(', ')})` : ''}</p>
             </div>
             <button
               onClick={() => onNavigate('Analytics')}
@@ -154,6 +178,11 @@ export default function OfficerOverview({
           </div>
 
           <div className="h-64 w-full">
+            {departmentData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-sm text-slate-500">
+                No department statistics available yet.
+              </div>
+            ) : (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={departmentData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" className="dark:opacity-20" />
@@ -172,6 +201,7 @@ export default function OfficerOverview({
                 <Bar dataKey="total" fill="#cbd5e1" radius={[4, 4, 0, 0]} name="Total Eligible" />
               </BarChart>
             </ResponsiveContainer>
+            )}
           </div>
         </div>
 
@@ -182,6 +212,9 @@ export default function OfficerOverview({
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Current distribution across recruitment stages</p>
 
             <div className="h-48 w-full flex items-center justify-center">
+              {totalApplications === 0 ? (
+                <p className="text-sm text-slate-500">No applications have been submitted yet.</p>
+              ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -206,6 +239,7 @@ export default function OfficerOverview({
                   />
                 </PieChart>
               </ResponsiveContainer>
+              )}
             </div>
           </div>
 

@@ -51,6 +51,7 @@ export default function App() {
   const [companies, setCompanies] = useState([])
   const [readiness, setReadiness] = useState(null)
   const [analytics, setAnalytics] = useState(null)
+  const [departmentStats, setDepartmentStats] = useState([])
   const [usersList, setUsersList] = useState([])
   const [departments, setDepartments] = useState([])
   const [auditLogs, setAuditLogs] = useState([])
@@ -110,10 +111,15 @@ export default function App() {
       api.getCompanies()
         .then((res) => setCompanies(res.data?.companies || res.data || []))
         .catch(() => {})
+    }
 
-      api.getOfficerAnalytics()
-        .then((res) => setAnalytics(res.data?.stats || res.data || null))
-        .catch(() => {})
+    if (['placement_officer', 'admin'].includes(user.role)) {
+      Promise.all([api.getOfficerAnalytics(), api.getDepartmentStats()])
+        .then(([statsResponse, departmentsResponse]) => {
+          setAnalytics(statsResponse.data?.stats || statsResponse.data || null)
+          setDepartmentStats(departmentsResponse.data?.departmentStats || [])
+        })
+        .catch((error) => notify(error.message || 'Failed to load placement analytics', 'error'))
     }
 
     if (user.role === 'admin') {
@@ -133,7 +139,7 @@ export default function App() {
     api.getNotifications({ limit: 10, unreadOnly: 'true' })
       .then((res) => setUnreadNotifications(res.data?.notifications || []))
       .catch(() => {})
-  }, [user, setProfile])
+  }, [notify, user, setProfile])
 
   useEffect(() => {
     refreshData()
@@ -149,6 +155,7 @@ export default function App() {
       },
       onDrivePublished: (drive) => {
         setDrives((prev) => [drive, ...prev])
+        refreshData()
         notify(`📢 New Drive: ${drive.title} published!`, 'success')
       },
       onApplicationUpdated: (app) => {
@@ -157,10 +164,11 @@ export default function App() {
             (item._id || item.id) === (app._id || app.id) ? { ...item, status: app.status } : item
           )
         )
+        refreshData()
         notify(`Application status updated to ${app.status.replace('_', ' ').toUpperCase()}`, 'info')
       }
     })
-  }, [user, notify])
+  }, [user, notify, refreshData])
 
   // Auth Handlers
   const handleLogin = async (email, password) => {
@@ -302,6 +310,7 @@ export default function App() {
       const res = await api.createDrive(drivePayload)
       const newDrive = res.data?.drive || res.drive || { ...drivePayload, _id: 'd_' + Date.now() }
       setDrives((prev) => [newDrive, ...prev])
+      refreshData()
       notify('Placement drive created successfully!', 'success')
       return newDrive
     } catch (err) {
@@ -316,6 +325,7 @@ export default function App() {
       setDrives((prev) =>
         prev.map((d) => (d._id === driveId ? { ...d, status: 'published' } : d))
       )
+      refreshData()
       notify('Drive published to all eligible students!', 'success')
     } catch (err) {
       notify(err.message || 'Failed to publish drive', 'error')
@@ -328,6 +338,7 @@ export default function App() {
       setDrives((prev) =>
         prev.map((d) => (d._id === driveId ? { ...d, status: 'closed' } : d))
       )
+      refreshData()
       notify('Drive closed for applications', 'info')
     } catch (err) {
       notify(err.message || 'Failed to close drive', 'error')
@@ -338,6 +349,7 @@ export default function App() {
     try {
       await api.deleteDrive(driveId)
       setDrives((prev) => prev.filter((drive) => drive._id !== driveId))
+      refreshData()
       notify('Placement drive removed. Existing applications are preserved.', 'success')
       return true
     } catch (err) {
@@ -352,6 +364,7 @@ export default function App() {
       setApplications((prev) =>
         prev.map((a) => (a._id === appId ? { ...a, status } : a))
       )
+      refreshData()
       notify(`Application status updated to ${status.toUpperCase()}`, 'success')
     } catch (err) {
       notify(err.message || 'Failed to update status', 'error')
@@ -364,6 +377,7 @@ export default function App() {
       setApplications((prev) =>
         prev.map((a) => (appIds.includes(a._id) ? { ...a, status: 'shortlisted' } : a))
       )
+      refreshData()
       notify(`${appIds.length} candidates shortlisted!`, 'success')
     } catch (err) {
       notify(err.message || 'Bulk shortlist failed', 'error')
@@ -548,6 +562,7 @@ export default function App() {
               {currentView === 'Overview' && (
                 <OfficerOverview
                   analytics={analytics}
+                  departmentStats={departmentStats}
                   drives={drives}
                   applications={applications}
                   onNavigate={setCurrentView}
@@ -591,6 +606,7 @@ export default function App() {
               {currentView === 'Analytics' && (
                 <OfficerOverview
                   analytics={analytics}
+                  departmentStats={departmentStats}
                   drives={drives}
                   applications={applications}
                   onNavigate={setCurrentView}
@@ -603,7 +619,7 @@ export default function App() {
           {/* Recruiter Role Views */}
           {user.role === 'recruiter' && (
             <>
-              {currentView === 'Overview' && <OfficerOverview analytics={analytics} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
+              {currentView === 'Overview' && <OfficerOverview analytics={analytics} departmentStats={departmentStats} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
               {currentView === 'Placement Drives' && <DrivesManagement drives={drives} companies={companies} onCreateDrive={handleCreateDrive} onPublishDrive={handlePublishDrive} onCloseDrive={handleCloseDrive} onDeleteDrive={handleDeleteDrive} onRefresh={refreshData} />}
               {currentView === 'Applicants' && <ApplicantsManagement applications={applications} drives={drives} onUpdateStatus={handleUpdateApplicationStatus} onBulkShortlist={handleBulkShortlist} onExportCSV={handleExportCSV} />}
               {currentView === 'Interview Rounds' && <RoundsManagement drives={drives} />}
@@ -613,10 +629,10 @@ export default function App() {
           {/* Faculty Mentor Role Views */}
           {user.role === 'faculty_mentor' && (
             <>
-              {currentView === 'Overview' && <OfficerOverview analytics={analytics} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
+              {currentView === 'Overview' && <OfficerOverview analytics={analytics} departmentStats={departmentStats} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
               {currentView === 'Mock Interviews' && <MockInterviewManagement />}
-              {currentView === 'Mentees' && <OfficerOverview analytics={analytics} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
-              {currentView === 'Analytics' && <OfficerOverview analytics={analytics} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
+              {currentView === 'Mentees' && <OfficerOverview analytics={analytics} departmentStats={departmentStats} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
+              {currentView === 'Analytics' && <OfficerOverview analytics={analytics} departmentStats={departmentStats} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
             </>
           )}
 
@@ -626,6 +642,7 @@ export default function App() {
               {currentView === 'Overview' && (
                 <OfficerOverview
                   analytics={analytics}
+                  departmentStats={departmentStats}
                   drives={drives}
                   applications={applications}
                   onNavigate={setCurrentView}
@@ -666,6 +683,7 @@ export default function App() {
               {currentView === 'Analytics' && (
                 <OfficerOverview
                   analytics={analytics}
+                  departmentStats={departmentStats}
                   drives={drives}
                   applications={applications}
                   onNavigate={setCurrentView}
