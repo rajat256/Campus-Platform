@@ -303,8 +303,10 @@ export default function App() {
       const newDrive = res.data?.drive || res.drive || { ...drivePayload, _id: 'd_' + Date.now() }
       setDrives((prev) => [newDrive, ...prev])
       notify('Placement drive created successfully!', 'success')
+      return newDrive
     } catch (err) {
       notify(err.message || 'Failed to create drive', 'error')
+      throw err
     }
   }
 

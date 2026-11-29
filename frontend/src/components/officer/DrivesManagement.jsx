@@ -26,7 +26,7 @@ export default function DrivesManagement({
   const [companyError, setCompanyError] = useState('')
   const [addingCompany, setAddingCompany] = useState(false)
   const [description, setDescription] = useState('')
-  const [employmentType, setEmploymentType] = useState('Full-Time')
+  const [employmentType, setEmploymentType] = useState('Full-time')
   const [minLpa, setMinLpa] = useState('10')
   const [maxLpa, setMaxLpa] = useState('18')
   const [minCgpa, setMinCgpa] = useState('7.0')
@@ -38,6 +38,7 @@ export default function DrivesManagement({
     new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]
   )
   const [submitting, setSubmitting] = useState(false)
+  const [driveError, setDriveError] = useState('')
 
   const handleAddCompany = async () => {
     const name = newCompanyName.trim()
@@ -92,8 +93,9 @@ export default function DrivesManagement({
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
+    setDriveError('')
     try {
-      await onCreateDrive({
+      const drive = await onCreateDrive({
         title,
         company: companyId || undefined,
         description,
@@ -104,17 +106,23 @@ export default function DrivesManagement({
           stipendPerMonth: employmentType.includes('Internship') ? Number(stipendPerMonth) : 0
         },
         eligibility: {
-          minCgpa: Number(minCgpa),
-          maxActiveBacklogs: Number(maxBacklogs),
+          minimumCgpa: Number(minCgpa),
+          maximumBacklogs: Number(maxBacklogs),
           allowedBranches,
-          allowedBatches: [2027],
+          graduationBatches: [2027],
           requiredSkills: requiredSkills.split(',').map((skill) => skill.trim()).filter(Boolean)
         },
         deadline: new Date(deadline).toISOString()
       })
+      if (!drive) {
+        setDriveError('The placement drive was not created. Please try again.')
+        return
+      }
       setShowModal(false)
       setTitle('')
       setDescription('')
+    } catch (requestError) {
+      setDriveError(requestError.message || 'Could not create this placement drive.')
     } finally {
       setSubmitting(false)
     }
@@ -276,6 +284,19 @@ export default function DrivesManagement({
                 />
               </div>
 
+              <div>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Drive Description</label>
+                <textarea
+                  required
+                  maxLength={3000}
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Describe the role, responsibilities, and selection details."
+                  className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Company</label>
@@ -342,7 +363,7 @@ export default function DrivesManagement({
                     onChange={(e) => setEmploymentType(e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
                   >
-                    <option value="Full-Time">Full-Time</option>
+                    <option value="Full-time">Full-Time</option>
                     <option value="Internship">Internship</option>
                     <option value="Internship + PPO">Internship + PPO</option>
                   </select>
@@ -459,6 +480,7 @@ export default function DrivesManagement({
               </div>
 
               <div className="p-4 bg-slate-50 dark:bg-slate-950/50 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3 -mx-6 -mb-6 mt-6">
+                {driveError && <p className="mr-auto text-xs text-red-600 dark:text-red-400" role="alert">{driveError}</p>}
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}

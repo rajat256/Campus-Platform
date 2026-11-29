@@ -139,6 +139,7 @@ export async function createDrive(req, res, next) {
       eligibility: {
         minimumCgpa: Number(eligibility?.minimumCgpa ?? 6.0),
         maximumBacklogs: Number(eligibility?.maximumBacklogs ?? 0),
+        allowedBranches: eligibility?.allowedBranches || [],
         departments: eligibility?.departments || [],
         graduationBatches: eligibility?.graduationBatches || [],
         requiredSkills: eligibility?.requiredSkills || [],
@@ -249,7 +250,9 @@ export async function getEligibleStudents(req, res, next) {
     const drive = await PlacementDrive.findById(req.params.id)
     if (!drive) throw new AppError('Placement drive not found.', 404)
 
-    const profiles = await StudentProfile.find().populate('user', 'name email phone avatarUrl')
+    const profiles = await StudentProfile.find()
+      .populate('user', 'name email phone avatarUrl')
+      .populate('department', 'name code')
     const eligible = []
     const ineligible = []
 

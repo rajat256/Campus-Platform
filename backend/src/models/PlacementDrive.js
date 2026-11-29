@@ -22,6 +22,7 @@ const placementDriveSchema = new mongoose.Schema({
   eligibility: {
     minimumCgpa: { type: Number, min: 0.0, max: 10.0, default: 6.0 },
     maximumBacklogs: { type: Number, min: 0, default: 0 },
+    allowedBranches: [{ type: String, trim: true }],
     departments: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Department' }],
     graduationBatches: [{ type: Number, index: true }],
     requiredSkills: [{ type: String, trim: true }],

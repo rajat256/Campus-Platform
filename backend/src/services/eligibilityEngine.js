@@ -38,6 +38,22 @@ export function checkEligibility(studentProfile, drive) {
     reasons.push(`Active backlogs (${studentBacklogs}) exceed the allowed maximum of ${maxBacklogs}.`)
   }
 
+  const allowedBranches = drive.eligibility?.allowedBranches || []
+  if (allowedBranches.length > 0) {
+    const department = studentProfile.department
+    const studentBranches = [
+      studentProfile.branch,
+      department?.code,
+      department?.name
+    ].filter(Boolean).map((branch) => String(branch).trim().toLowerCase())
+    const matchesBranch = allowedBranches.some((branch) =>
+      studentBranches.includes(String(branch).trim().toLowerCase())
+    )
+    if (!matchesBranch) {
+      reasons.push('Your branch is not eligible for this placement drive.')
+    }
+  }
+
   // 4. Eligible Departments / Branches
   const eligibleDepts = drive.eligibility?.departments || []
   if (eligibleDepts.length > 0) {

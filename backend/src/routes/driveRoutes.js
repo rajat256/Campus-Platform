@@ -28,6 +28,9 @@ router.post(
   [
     body('company').notEmpty().withMessage('Company ID is required'),
     body('title').trim().notEmpty().withMessage('Job title is required'),
+    body('description').trim().notEmpty().withMessage('Drive description is required'),
+    body('employmentType').optional().isIn(['Full-time', 'Internship', 'Internship + PPO', 'Contract'])
+      .withMessage('Invalid employment type'),
     body('deadline').isISO8601().withMessage('Valid deadline date is required'),
     validateRequest
   ],
