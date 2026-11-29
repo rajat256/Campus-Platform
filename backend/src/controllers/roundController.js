@@ -41,7 +41,7 @@ export async function getRounds(req, res, next) {
 
 export async function createRound(req, res, next) {
   try {
-    const { driveId, name, type, scheduledDate } = req.body
+    const { driveId, name, type, venue, scheduledDate } = req.body
 
     if (!isDatabaseConnected()) {
       if (!store.rounds) store.rounds = []
@@ -52,6 +52,7 @@ export async function createRound(req, res, next) {
         roundNumber: store.rounds.length + 1,
         name: name.trim(),
         type: type || 'technical',
+        venueOrMeetingUrl: venue?.trim() || '',
         scheduledDate: new Date(scheduledDate).toISOString(),
         isCompleted: false,
         candidates: []
@@ -71,6 +72,7 @@ export async function createRound(req, res, next) {
       roundNumber,
       name: name.trim(),
       type: type || 'technical',
+      venueOrMeetingUrl: venue?.trim() || '',
       scheduledDate: new Date(scheduledDate),
       candidates: [],
       isCompleted: false

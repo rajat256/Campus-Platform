@@ -26,12 +26,13 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
 
   // New Round Form
   const [roundName, setRoundName] = useState('')
-  const [roundType, setRoundType] = useState('Technical Interview')
+  const [roundType, setRoundType] = useState('technical')
   const [venue, setVenue] = useState('Google Meet (Virtual Room)')
   const [scheduledDate, setScheduledDate] = useState(
     new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0]
   )
   const [submitting, setSubmitting] = useState(false)
+  const [createError, setCreateError] = useState('')
 
   // Add Candidates State
   const [selectedCandidateAppIds, setSelectedCandidateAppIds] = useState([])
@@ -63,7 +64,12 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
   // Create Round
   const handleCreateRound = async (e) => {
     e.preventDefault()
-    if (!roundName.trim() || !selectedDriveId) return
+    if (!roundName.trim()) return
+    if (!selectedDriveId) {
+      setCreateError('Select a placement drive before creating a round.')
+      return
+    }
+    setCreateError('')
     setSubmitting(true)
     try {
       const res = await api.createRound({
@@ -79,6 +85,8 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
       }
       setShowCreateModal(false)
       setRoundName('')
+    } catch (requestError) {
+      setCreateError(requestError.message || 'Could not create this interview round.')
     } finally {
       setSubmitting(false)
     }
@@ -238,7 +246,7 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
                         <span>•</span>
                         <span className="flex items-center gap-1">
                           <MapPin className="w-3.5 h-3.5" />
-                          <span>{round.venue || round.type}</span>
+                          <span>{round.venueOrMeetingUrl || round.venue || round.type}</span>
                         </span>
                       </p>
                     </div>
@@ -325,10 +333,10 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
                   onChange={(e) => setRoundType(e.target.value)}
                   className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
                 >
-                  <option value="Online Assessment">Online Assessment / Coding Test</option>
-                  <option value="Technical Interview">Technical Interview (DSA & System Design)</option>
-                  <option value="Managerial Round">Managerial & System Fitment</option>
-                  <option value="HR Discussion">Executive HR Discussion</option>
+                  <option value="coding">Online Assessment / Coding Test</option>
+                  <option value="technical">Technical Interview (DSA & System Design)</option>
+                  <option value="managerial">Managerial & System Fitment</option>
+                  <option value="hr">Executive HR Discussion</option>
                 </select>
               </div>
 
@@ -357,6 +365,12 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
                   className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
                 />
               </div>
+
+              {createError && (
+                <div className="portal-alert portal-alert-error" role="alert">
+                  {createError}
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

@@ -22,6 +22,8 @@ router.post(
   [
     body('driveId').notEmpty().withMessage('Drive ID is required'),
     body('name').trim().notEmpty().withMessage('Round name is required'),
+    body('type').optional().isIn(['aptitude', 'coding', 'technical', 'managerial', 'hr', 'group_discussion'])
+      .withMessage('Invalid interview round type'),
     body('scheduledDate').isISO8601().withMessage('Valid scheduled date required'),
     validateRequest
   ],
