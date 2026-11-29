@@ -74,7 +74,7 @@ export default function AttendanceSessionsView() {
           <div className="settings-card-heading"><div><h1>New Attendance Session</h1><p>An 8-digit code is generated automatically and shown once.</p></div></div>
           <label>Session title<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Placement readiness workshop" /></label>
           <label>Session date and time<input required type="datetime-local" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} /></label>
-          <label>Code valid until<input required type="datetime-local" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} /></label>
+          <label>Code valid until<input required type="datetime-local" min={sessionDate} value={closesAt} onChange={(e) => setClosesAt(e.target.value)} /></label>
           <button className="portal-primary" disabled={saving}><Plus size={16} />{saving ? 'Creating…' : 'Create session'}</button>
         </form>
         <div className="settings-card">

@@ -106,7 +106,9 @@ export async function checkIn(req, res, next) {
       const student = store.users.find((item) => (item._id || item.id) === userId)
       const session = (store.attendanceSessions || []).find((item) => item.codeHash === hashCode(code))
       if (!session) throw new AppError('The session code is invalid.', 400)
-      if (new Date(session.closesAt) <= new Date()) throw new AppError('This attendance session is closed.', 400)
+      const now = new Date()
+      if (new Date(session.sessionDate) > now) throw new AppError('This attendance session has not started yet.', 400)
+      if (new Date(session.closesAt) <= now) throw new AppError('This attendance session is closed.', 400)
       const ownRollNumber = String(student?.rollNumber || '').toUpperCase()
       if (!ownRollNumber || ownRollNumber !== rollNumber) throw new AppError('The unique number does not match your student record.', 403)
       if ((session.attendance || []).some((record) => (record.student?._id || record.student) === userId)) {
@@ -132,11 +134,14 @@ export async function checkIn(req, res, next) {
 
     const session = await AttendanceSession.findOne({ codeHash: hashCode(code) }).select('+codeHash')
     if (!session) throw new AppError('The session code is invalid.', 400)
-    if (session.closesAt <= new Date()) throw new AppError('This attendance session is closed.', 400)
+    const now = new Date()
+    if (session.sessionDate > now) throw new AppError('This attendance session has not started yet.', 400)
+    if (session.closesAt <= now) throw new AppError('This attendance session is closed.', 400)
     const markedAt = new Date()
     const updatedSession = await AttendanceSession.findOneAndUpdate(
       {
         _id: session._id,
+        sessionDate: { $lte: markedAt },
         closesAt: { $gt: markedAt },
         'attendance.student': { $ne: userId }
       },
@@ -149,6 +154,7 @@ export async function checkIn(req, res, next) {
         'attendance.student': userId
       })
       if (alreadyMarked) throw new AppError('Attendance has already been marked for this session.', 409)
+      if (session.sessionDate > markedAt) throw new AppError('This attendance session has not started yet.', 400)
       throw new AppError('This attendance session is closed.', 400)
     }
 
@@ -171,6 +177,9 @@ export async function createSession(req, res, next) {
     const closesAt = new Date(req.body.closesAt)
     if (!title || !req.body.sessionDate || Number.isNaN(sessionDate.getTime()) || !req.body.closesAt || Number.isNaN(closesAt.getTime())) {
       throw new AppError('Session title, date, and closing time are required.', 400)
+    }
+    if (closesAt <= sessionDate) {
+      throw new AppError('The code expiry must be after the session start time.', 400)
     }
     if (closesAt <= new Date()) throw new AppError('The closing time must be in the future.', 400)
 
