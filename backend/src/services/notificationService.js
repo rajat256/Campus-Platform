@@ -1,4 +1,36 @@
 import Notification from '../models/Notification.js'
+import User from '../models/User.js'
+import { isDatabaseConnected } from '../config/db.js'
+import { store } from '../store.js'
+import nodemailer from 'nodemailer'
+
+async function sendEmailNotification(recipientId, title, message) {
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return
+  try {
+    let recipient
+    if (isDatabaseConnected()) {
+      recipient = await User.findById(recipientId).select('email name')
+    } else {
+      recipient = store.users.find(user => (user._id || user.id) === recipientId)
+    }
+    if (!recipient?.email) return
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: String(process.env.SMTP_SECURE || 'false') === 'true',
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+    })
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: recipient.email,
+      subject: title,
+      text: message,
+      html: `<p>${message}</p>`
+    })
+  } catch (error) {
+    console.error('Failed to send email notification:', error.message)
+  }
+}
 
 export async function createNotification({ recipient, title, message, type = 'system', link = '' }) {
   try {
@@ -19,6 +51,7 @@ export async function createNotification({ recipient, title, message, type = 'sy
 
 export async function notifyAndEmit(io, { recipient, title, message, type = 'system', link = '' }) {
   const notif = await createNotification({ recipient, title, message, type, link })
+  await sendEmailNotification(recipient, title, message)
   if (io && recipient && notif) {
     io.to(`user:${recipient}`).emit('notification:new', notif)
   }
@@ -34,6 +67,7 @@ export async function createBulkNotifications(notifications = [], io = null) {
         io.to(`user:${n.recipient}`).emit('notification:new', n)
       })
     }
+    await Promise.all(created.map(n => sendEmailNotification(n.recipient, n.title, n.message)))
     return created
   } catch (error) {
     console.error('Failed to create bulk notifications:', error.message)
