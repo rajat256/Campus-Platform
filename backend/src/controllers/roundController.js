@@ -86,15 +86,23 @@ export async function createRound(req, res, next) {
 
 export async function updateRound(req, res, next) {
   try {
+    const editableFields = ['name', 'type', 'scheduledDate', 'venueOrMeetingUrl', 'instructions']
+    const updates = Object.fromEntries(
+      editableFields
+        .filter((field) => Object.hasOwn(req.body, field))
+        .map((field) => [field, req.body[field]])
+    )
+
     if (!isDatabaseConnected()) {
       const round = (store.rounds || []).find((r) => (r._id || r.id) === req.params.id)
-      if (round) Object.assign(round, req.body)
+      if (!round) throw new AppError('Interview round not found.', 404)
+      Object.assign(round, updates)
       return successResponse(res, { round }, 'Round updated')
     }
 
     const round = await InterviewRound.findById(req.params.id)
     if (!round) throw new AppError('Interview round not found.', 404)
-    Object.assign(round, req.body)
+    Object.assign(round, updates)
     await round.save()
 
     return successResponse(res, { round }, 'Round updated')

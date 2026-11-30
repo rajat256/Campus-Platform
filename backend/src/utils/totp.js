@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { JWT_SECRET } from '../config/secrets.js'
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
@@ -53,7 +54,7 @@ export function verifyTotp(secret, token, timestamp = Date.now()) {
 }
 
 function encryptionKey() {
-  const secret = process.env.MFA_ENCRYPTION_KEY || process.env.JWT_SECRET || 'campusconnect-secret-key-production-development-2026'
+  const secret = process.env.MFA_ENCRYPTION_KEY || JWT_SECRET
   return createHash('sha256').update(secret).digest()
 }
 

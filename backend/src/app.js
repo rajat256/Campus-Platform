@@ -2,6 +2,9 @@ import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
+import { apiRateLimiter } from './middleware/rateLimit.js'
+import requestLogger from './middleware/requestLogger.js'
+import { validateJsonObject } from './middleware/validate.js'
 
 import authRoutes from './routes/authRoutes.js'
 import studentRoutes from './routes/studentRoutes.js'
@@ -20,15 +23,35 @@ import { notFoundHandler, errorHandler } from './middleware/error.js'
 
 const app = express()
 
+const trustProxyHops = process.env.TRUST_PROXY_HOPS === undefined
+  ? 0
+  : Number(process.env.TRUST_PROXY_HOPS)
+if (!Number.isInteger(trustProxyHops) || trustProxyHops < 0) {
+  throw new Error('TRUST_PROXY_HOPS must be a non-negative integer.')
+}
+app.set('trust proxy', trustProxyHops)
+
+const clientOrigin = process.env.CLIENT_ORIGIN || (
+  process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173'
+)
+if (!clientOrigin) {
+  throw new Error('CLIENT_ORIGIN must be configured in production.')
+}
+
 // Security Headers & Cross-Origin Configuration
+app.use(requestLogger)
 app.use(helmet())
 app.use(cors({
-  origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
-  credentials: true
+  origin: clientOrigin,
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }))
+app.use('/api', apiRateLimiter)
 app.use(cookieParser())
 app.use(express.json({ limit: '5mb' }))
 app.use(express.urlencoded({ extended: true, limit: '5mb' }))
+app.use('/api', validateJsonObject)
 
 // Health check endpoint
 app.get('/api/health', (_req, res) => {

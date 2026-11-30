@@ -26,7 +26,7 @@ import {
 import { isDatabaseConnected } from '../config/db.js'
 import { store } from '../store.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
-import { validateRequest } from '../middleware/validate.js'
+import { allowOnlyBodyFields, validateRequest } from '../middleware/validate.js'
 import { successResponse } from '../utils/apiResponse.js'
 
 const router = Router()
@@ -100,38 +100,69 @@ router.use(requireRole('admin'))
 
 router.get('/dashboard', getDashboard)
 router.get('/users', getUsers)
-router.patch('/users/:id/status', updateUserStatus)
-router.patch('/students/:id/verify', verifyStudentAcademic)
+router.patch(
+  '/users/:id/status',
+  allowOnlyBodyFields(['isActive']),
+  [
+    body('isActive').isBoolean({ strict: true }).withMessage('isActive must be a boolean'),
+    validateRequest
+  ],
+  updateUserStatus
+)
+router.patch(
+  '/students/:id/verify',
+  allowOnlyBodyFields(['isVerified']),
+  [
+    body('isVerified').custom((value) => value === true).withMessage('isVerified must be true'),
+    validateRequest
+  ],
+  verifyStudentAcademic
+)
 
 router.post(
   '/users/officers',
+  allowOnlyBodyFields(['name', 'email', 'password', 'phone']),
   [
-    body('name').trim().notEmpty().withMessage('Name is required'),
-    body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
-    body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
+    body('name').isString().trim().isLength({ min: 2, max: 120 }).withMessage('Name must be between 2 and 120 characters'),
+    body('email').isString().isEmail().normalizeEmail().withMessage('Valid email required'),
+    body('password').isString().isLength({ min: 8, max: 128 }).withMessage('Password must be between 8 and 128 characters'),
+    body('phone').optional().isString().isLength({ max: 40 }).withMessage('Phone cannot exceed 40 characters'),
     validateRequest
   ],
   createOfficerAccount
 )
 router.post(
   '/users/staff',
+  allowOnlyBodyFields(['name', 'email', 'password', 'phone', 'role']),
   [
-    body('name').trim().notEmpty().withMessage('Name is required'),
-    body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
-    body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
+    body('name').isString().trim().isLength({ min: 2, max: 120 }).withMessage('Name must be between 2 and 120 characters'),
+    body('email').isString().isEmail().normalizeEmail().withMessage('Valid email required'),
+    body('password').isString().isLength({ min: 8, max: 128 }).withMessage('Password must be between 8 and 128 characters'),
     body('role').isIn(['placement_officer', 'faculty_mentor', 'recruiter']).withMessage('Invalid staff role'),
+    body('phone').optional().isString().isLength({ max: 40 }).withMessage('Phone cannot exceed 40 characters'),
     validateRequest
   ],
   createStaffAccount
 )
-router.patch('/mentors/assign', assignMentor)
+router.patch(
+  '/mentors/assign',
+  allowOnlyBodyFields(['studentProfileId', 'mentorId']),
+  [
+    body('studentProfileId').isString().trim().notEmpty().withMessage('Student profile ID is required'),
+    body('mentorId').isString().trim().notEmpty().withMessage('Mentor ID is required'),
+    validateRequest
+  ],
+  assignMentor
+)
 
 router.get('/departments', getDepartments)
 router.post(
   '/departments',
+  allowOnlyBodyFields(['name', 'code', 'description']),
   [
-    body('name').trim().notEmpty().withMessage('Department name is required'),
-    body('code').trim().notEmpty().withMessage('Department code is required'),
+    body('name').isString().trim().isLength({ min: 2, max: 120 }).withMessage('Department name must be between 2 and 120 characters'),
+    body('code').isString().trim().matches(/^[A-Za-z0-9_-]{2,12}$/).withMessage('Department code must contain 2 to 12 letters, numbers, underscores, or hyphens'),
+    body('description').optional().isString().isLength({ max: 500 }).withMessage('Department description cannot exceed 500 characters'),
     validateRequest
   ],
   createDepartment

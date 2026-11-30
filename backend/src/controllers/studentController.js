@@ -49,6 +49,7 @@ export async function updateProfile(req, res, next) {
       currentSemester,
       cgpa,
       activeBacklogs,
+      historicalBacklogs,
       branch,
       graduationBatch,
       departmentCode,
@@ -73,6 +74,7 @@ export async function updateProfile(req, res, next) {
         if (!user.isAcademicVerified) {
           if (cgpa !== undefined) user.cgpa = Number(cgpa)
           if (activeBacklogs !== undefined) user.activeBacklogs = Number(activeBacklogs)
+          if (historicalBacklogs !== undefined) user.historicalBacklogs = Number(historicalBacklogs)
           if (branch !== undefined) user.branch = branch
           if (graduationBatch !== undefined) user.graduationBatch = Number(graduationBatch)
           if (departmentCode !== undefined) {
@@ -108,6 +110,7 @@ export async function updateProfile(req, res, next) {
     if (!profile.isAcademicVerified) {
       if (cgpa !== undefined) profile.cgpa = Number(cgpa)
       if (activeBacklogs !== undefined) profile.activeBacklogs = Number(activeBacklogs)
+      if (historicalBacklogs !== undefined) profile.historicalBacklogs = Number(historicalBacklogs)
       if (branch !== undefined) profile.branch = branch
       if (graduationBatch !== undefined) profile.graduationBatch = Number(graduationBatch)
       if (departmentCode !== undefined) {

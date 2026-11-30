@@ -14,6 +14,12 @@ const ALLOWED_IMAGE_TYPES = [
   'image/webp'
 ]
 
+function unsupportedFileType(message) {
+  const error = new Error(message)
+  error.status = 400
+  return error
+}
+
 export const uploadResume = multer({
   storage: memoryStorage,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
@@ -21,7 +27,7 @@ export const uploadResume = multer({
     if (ALLOWED_RESUME_TYPES.includes(file.mimetype)) {
       cb(null, true)
     } else {
-      cb(new Error('Invalid resume format. Only PDF and Word documents are permitted.'))
+      cb(unsupportedFileType('Invalid resume format. Only PDF and Word documents are permitted.'))
     }
   }
 })
@@ -33,7 +39,7 @@ export const uploadImage = multer({
     if (ALLOWED_IMAGE_TYPES.includes(file.mimetype)) {
       cb(null, true)
     } else {
-      cb(new Error('Invalid image format. Only JPEG, PNG, and WebP are permitted.'))
+      cb(unsupportedFileType('Invalid image format. Only JPEG, PNG, and WebP are permitted.'))
     }
   }
 })
@@ -45,7 +51,7 @@ export const uploadCoverLetter = multer({
     if (ALLOWED_RESUME_TYPES.includes(file.mimetype)) {
       cb(null, true)
     } else {
-      cb(new Error('Invalid cover-letter format. Only PDF and Word documents are permitted.'))
+      cb(unsupportedFileType('Invalid cover-letter format. Only PDF and Word documents are permitted.'))
     }
   }
 })

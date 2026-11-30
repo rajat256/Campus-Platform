@@ -1,11 +1,10 @@
 import jwt from 'jsonwebtoken'
 import bcrypt from 'bcryptjs'
 import { findUserByEmail, publicUser, store } from './store.js'
-
-const secret = process.env.JWT_SECRET || 'campusconnect-local-development-secret'
+import { JWT_SECRET } from './config/secrets.js'
 
 export function createToken(user) {
-  return jwt.sign({ sub: user.id, role: user.role }, secret, { expiresIn: '7d' })
+  return jwt.sign({ sub: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' })
 }
 
 export function requireAuth(request, response, next) {
@@ -15,7 +14,7 @@ export function requireAuth(request, response, next) {
   }
 
   try {
-    const payload = jwt.verify(header.slice(7), secret)
+    const payload = jwt.verify(header.slice(7), JWT_SECRET)
     const user = store.users.find((candidate) => candidate.id === payload.sub)
     if (!user) return response.status(401).json({ error: 'User no longer exists' })
     request.user = user

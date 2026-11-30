@@ -6,8 +6,10 @@ const socket = io(import.meta.env.VITE_SOCKET_URL || undefined, {
 })
 
 export function connectRealtime(userId, userRole, callbacks = {}) {
-  if (!userId) return () => {}
+  const token = localStorage.getItem('campusconnect_token')
+  if (!userId || !token) return () => {}
 
+  socket.auth = { token }
   socket.connect()
   socket.emit('notifications:subscribe', userId)
   if (userRole) {

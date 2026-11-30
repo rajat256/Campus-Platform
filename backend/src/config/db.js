@@ -28,14 +28,20 @@ export async function connectDatabase() {
 
     return true
   } catch (err) {
-    console.warn(`⚠️  Could not connect to MongoDB at ${uri}: ${err.message}`)
-    console.warn('ℹ️  Tip: If you are using MongoDB Atlas, paste your Atlas connection URI in backend/.env')
+    console.warn(`MongoDB connection failed (${err.name || 'unknown error'}). Check MONGODB_URI and network access.`)
     return false
   }
+}
+
+export async function disconnectDatabase() {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect()
+  }
+  isConnected = false
 }
 
 export function isDatabaseConnected() {
   return isConnected && mongoose.connection.readyState === 1
 }
 
-export default { connectDatabase, isDatabaseConnected }
+export default { connectDatabase, disconnectDatabase, isDatabaseConnected }

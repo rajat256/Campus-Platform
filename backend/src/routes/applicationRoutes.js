@@ -22,7 +22,18 @@ router.get('/:id', getApplicationById)
 router.patch(
   '/:id/status',
   [
-    body('status').notEmpty().withMessage('Application status is required'),
+    body('status').isIn([
+      'applied',
+      'under_review',
+      'shortlisted',
+      'assessment_scheduled',
+      'technical_interview',
+      'hr_interview',
+      'selected',
+      'rejected',
+      'withdrawn'
+    ]).withMessage('Invalid application status'),
+    body('remarks').optional().isString().isLength({ max: 2000 }).withMessage('Remarks cannot exceed 2000 characters'),
     validateRequest
   ],
   updateApplicationStatus
@@ -31,7 +42,10 @@ router.patch(
 router.post(
   '/bulk-shortlist',
   [
-    body('applicationIds').isArray({ min: 1 }).withMessage('Array of application IDs required'),
+    body('applicationIds').isArray({ min: 1, max: 500 }).withMessage('Between 1 and 500 application IDs are required'),
+    body('applicationIds.*').isString().notEmpty().withMessage('Each application ID must be a non-empty string'),
+    body('driveId').isString().notEmpty().withMessage('Drive ID is required'),
+    body('remarks').optional().isString().isLength({ max: 2000 }).withMessage('Remarks cannot exceed 2000 characters'),
     validateRequest
   ],
   bulkShortlist

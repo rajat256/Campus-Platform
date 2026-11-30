@@ -9,6 +9,50 @@ import { createBulkNotifications } from '../services/notificationService.js'
 import { createAuditLog } from '../middleware/audit.js'
 import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
 
+function pickFields(value, fields) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  return Object.fromEntries(
+    fields
+      .filter((field) => Object.hasOwn(value, field))
+      .map((field) => [field, value[field]])
+  )
+}
+
+function sanitizeDriveUpdates(payload) {
+  const updates = pickFields(payload, [
+    'company',
+    'title',
+    'description',
+    'employmentType',
+    'jobLocation',
+    'deadline',
+    'driveDate',
+    'ctc',
+    'eligibility',
+    'selectionProcess'
+  ])
+  if (updates.ctc) {
+    updates.ctc = pickFields(updates.ctc, ['minLpa', 'maxLpa', 'stipendPerMonth', 'breakdownText'])
+  }
+  if (updates.eligibility) {
+    updates.eligibility = pickFields(updates.eligibility, [
+      'minimumCgpa',
+      'maximumBacklogs',
+      'allowedBranches',
+      'departments',
+      'graduationBatches',
+      'requiredSkills',
+      'additionalCriteria'
+    ])
+  }
+  if (updates.selectionProcess) {
+    updates.selectionProcess = updates.selectionProcess.map((step) =>
+      pickFields(step, ['stepNumber', 'name', 'description'])
+    )
+  }
+  return updates
+}
+
 export async function getDrives(req, res, next) {
   try {
     const { search, page = 1, limit = 10, status, companyId, employmentType } = req.query
@@ -101,7 +145,15 @@ export async function getDriveById(req, res, next) {
 
 export async function createDrive(req, res, next) {
   try {
-    const { company, title, description, employmentType, jobLocation, ctc, deadline, eligibility, status } = req.body
+    const {
+      company,
+      title,
+      description,
+      employmentType,
+      jobLocation,
+      deadline
+    } = req.body
+    const { ctc, eligibility, selectionProcess } = sanitizeDriveUpdates(req.body)
 
     if (!isDatabaseConnected()) {
       const newDrive = {
@@ -115,7 +167,8 @@ export async function createDrive(req, res, next) {
         ctc: ctc || { minLpa: 10, maxLpa: 14 },
         deadline: new Date(deadline).toISOString(),
         eligibility: eligibility || { minimumCgpa: 7, maximumBacklogs: 0 },
-        status: status || 'published',
+        selectionProcess: selectionProcess || [],
+        status: 'published',
         applicantsCount: 0
       }
       store.drives.unshift(newDrive)
@@ -145,7 +198,8 @@ export async function createDrive(req, res, next) {
         requiredSkills: eligibility?.requiredSkills || [],
         additionalCriteria: eligibility?.additionalCriteria || ''
       },
-      status: status || 'published',
+      selectionProcess: selectionProcess || [],
+      status: 'published',
       createdBy: req.user._id,
       publishedAt: new Date()
     })
@@ -158,16 +212,17 @@ export async function createDrive(req, res, next) {
 
 export async function updateDrive(req, res, next) {
   try {
+    const updates = sanitizeDriveUpdates(req.body)
     if (!isDatabaseConnected()) {
       const drive = store.drives.find((d) => (d._id || d.id) === req.params.id)
       if (!drive) throw new AppError('Placement drive not found.', 404)
-      Object.assign(drive, req.body)
+      Object.assign(drive, updates)
       return successResponse(res, { drive }, 'Drive updated successfully')
     }
 
     const drive = await PlacementDrive.findById(req.params.id)
     if (!drive) throw new AppError('Placement drive not found.', 404)
-    Object.assign(drive, req.body)
+    Object.assign(drive, updates)
     await drive.save()
 
     return successResponse(res, { drive }, 'Drive updated successfully')

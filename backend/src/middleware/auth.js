@@ -2,41 +2,40 @@ import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store } from '../store.js'
-
-const JWT_SECRET = process.env.JWT_SECRET || 'campusconnect-secret-key-production-development-2026'
+import { JWT_SECRET } from '../config/secrets.js'
 
 export async function requireAuth(req, res, next) {
+  const authHeader = req.headers.authorization
+  const [scheme, token, ...extraParts] = authHeader?.trim().split(/\s+/) || []
+  if (scheme !== 'Bearer' || !token || extraParts.length > 0) {
+    return res.status(401).json({ success: false, error: 'Authentication required', message: 'Authentication required' })
+  }
+
+  let decoded
   try {
-    const authHeader = req.headers.authorization
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ success: false, error: 'Authentication required', message: 'Authentication required' })
-    }
+    decoded = jwt.verify(token, JWT_SECRET)
+  } catch {
+    return res.status(401).json({ success: false, error: 'Invalid or expired token', message: 'Invalid or expired token' })
+  }
 
-    const token = authHeader.split(' ')[1]
-    if (!token) {
-      return res.status(401).json({ success: false, error: 'Token missing', message: 'Token missing' })
-    }
+  if (!decoded || typeof decoded !== 'object' || !decoded.sub || decoded.mfaPending) {
+    return res.status(401).json({ success: false, error: 'Invalid token payload', message: 'Invalid token payload' })
+  }
 
-    const decoded = jwt.verify(token, JWT_SECRET)
-    if (!decoded || !decoded.sub) {
-      return res.status(401).json({ success: false, error: 'Invalid token payload', message: 'Invalid token payload' })
-    }
-
-    let user = null
+  try {
+    let user
     if (isDatabaseConnected()) {
       user = await User.findById(decoded.sub)
     } else {
       user = store.users.find((u) => (u._id || u.id) === decoded.sub)
     }
-
     if (!user || user.isActive === false) {
       return res.status(401).json({ success: false, error: 'User not found or inactive', message: 'User not found or inactive' })
     }
-
     req.user = user
     return next()
   } catch (error) {
-    return res.status(401).json({ success: false, error: 'Invalid or expired token', message: 'Invalid or expired token' })
+    return next(error)
   }
 }
 

@@ -4,6 +4,16 @@ import { isDatabaseConnected } from '../config/db.js'
 import { store, createId } from '../store.js'
 import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
 
+function sanitizeContacts(contacts) {
+  if (!Array.isArray(contacts)) return []
+  return contacts.map(({ name, email, phone, designation }) => ({
+    name,
+    email,
+    phone,
+    designation
+  }))
+}
+
 export async function getCompanies(req, res, next) {
   try {
     const { search, page = 1, limit = 10, industry } = req.query
@@ -74,7 +84,7 @@ export async function createCompany(req, res, next) {
         industry: industry || 'Technology',
         headquarters: headquarters || 'India',
         tier: tier || 'Tier 1',
-        contacts: contacts || [],
+        contacts: sanitizeContacts(contacts),
         isActive: true
       }
       store.companies.push(newComp)
@@ -91,7 +101,7 @@ export async function createCompany(req, res, next) {
       industry: industry || 'Technology',
       headquarters,
       tier: tier || 'Tier 1',
-      contacts: contacts || [],
+      contacts: sanitizeContacts(contacts),
       createdBy: req.user._id,
       isActive: true
     })
@@ -104,16 +114,27 @@ export async function createCompany(req, res, next) {
 
 export async function updateCompany(req, res, next) {
   try {
+    const editableFields = ['name', 'description', 'website', 'industry', 'headquarters', 'tier', 'contacts']
+    const updates = Object.fromEntries(
+      editableFields
+        .filter((field) => Object.hasOwn(req.body, field))
+        .map((field) => {
+          if (field === 'name') return [field, req.body[field].trim()]
+          if (field === 'contacts') return [field, sanitizeContacts(req.body[field])]
+          return [field, req.body[field]]
+        })
+    )
+
     if (!isDatabaseConnected()) {
       const company = store.companies.find((c) => (c._id || c.id) === req.params.id)
       if (!company) throw new AppError('Company not found.', 404)
-      Object.assign(company, req.body)
+      Object.assign(company, updates)
       return successResponse(res, { company }, 'Company updated successfully')
     }
 
     const company = await Company.findById(req.params.id)
     if (!company) throw new AppError('Company not found.', 404)
-    Object.assign(company, req.body)
+    Object.assign(company, updates)
     await company.save()
 
     return successResponse(res, { company }, 'Company updated successfully')
