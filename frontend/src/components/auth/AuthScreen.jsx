@@ -186,7 +186,17 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
                     <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Department</label>
                     <select
                       value={departmentCode}
-                      onChange={(e) => setDepartmentCode(e.target.value)}
+                      onChange={(e) => {
+                        const code = e.target.value
+                        setDepartmentCode(code)
+                        setBranch({
+                          CSE: 'Computer Science & Engineering',
+                          IT: 'Information Technology',
+                          ECE: 'Electronics & Communication',
+                          ME: 'Mechanical Engineering',
+                          EE: 'Electrical Engineering'
+                        }[code])
+                      }}
                       className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
                     >
                       <option value="CSE">CSE</option>
@@ -208,6 +218,20 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
                   </div>
                 </div>
               </>
+            )}
+
+            {isRegister && (
+              <div>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Contact Phone</label>
+                <input
+                  type="tel"
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
             )}
 
             <div>
@@ -232,6 +256,7 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
                 <input
                   type="password"
                   required
+                  minLength={isRegister ? 8 : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"

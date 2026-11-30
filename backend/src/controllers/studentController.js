@@ -1,4 +1,5 @@
 import StudentProfile from '../models/StudentProfile.js'
+import Department from '../models/Department.js'
 import PlacementDrive from '../models/PlacementDrive.js'
 import Application from '../models/Application.js'
 import Notification from '../models/Notification.js'
@@ -69,13 +70,18 @@ export async function updateProfile(req, res, next) {
         if (portfolioUrl !== undefined) user.portfolioUrl = portfolioUrl
         if (collegeName !== undefined) user.collegeName = collegeName
         if (currentSemester !== undefined) user.currentSemester = Number(currentSemester)
-        if (cgpa !== undefined) user.cgpa = Number(cgpa)
-        if (activeBacklogs !== undefined) user.activeBacklogs = Number(activeBacklogs)
-        if (branch !== undefined) user.branch = branch
-        if (graduationBatch !== undefined) user.graduationBatch = Number(graduationBatch)
-        if (departmentCode !== undefined) {
-          user.departmentCode = departmentCode
-          if (user.department) user.department.code = departmentCode
+        if (!user.isAcademicVerified) {
+          if (cgpa !== undefined) user.cgpa = Number(cgpa)
+          if (activeBacklogs !== undefined) user.activeBacklogs = Number(activeBacklogs)
+          if (branch !== undefined) user.branch = branch
+          if (graduationBatch !== undefined) user.graduationBatch = Number(graduationBatch)
+          if (departmentCode !== undefined) {
+            const code = String(departmentCode).toUpperCase().trim()
+            const department = store.departments.find((item) => item.code === code)
+            if (!department) throw new AppError('Department not found.', 400)
+            user.departmentCode = code
+            user.department = { ...department }
+          }
         }
         if (careerPreferences !== undefined) user.careerPreferences = careerPreferences
       }
@@ -104,7 +110,13 @@ export async function updateProfile(req, res, next) {
       if (activeBacklogs !== undefined) profile.activeBacklogs = Number(activeBacklogs)
       if (branch !== undefined) profile.branch = branch
       if (graduationBatch !== undefined) profile.graduationBatch = Number(graduationBatch)
-      if (req.body.department !== undefined) profile.department = req.body.department
+      if (departmentCode !== undefined) {
+        const department = await Department.findOne({ code: String(departmentCode).toUpperCase().trim() })
+        if (!department) throw new AppError('Department not found.', 400)
+        profile.department = department._id
+      } else if (req.body.department !== undefined) {
+        profile.department = req.body.department
+      }
     }
 
     await profile.save()

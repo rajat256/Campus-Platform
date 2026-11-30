@@ -37,6 +37,7 @@ export default function InternshipsView() {
     }
   }
 
+  // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { loadInternships() }, [])
 
   const startCreate = () => {

@@ -29,6 +29,7 @@ export default function MockInterviewManagement() {
     }
   }
 
+  // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { loadData() }, [])
 
   const schedule = async (event) => {

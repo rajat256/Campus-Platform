@@ -2,10 +2,8 @@ import React, { useState } from 'react'
 import {
   CheckCircle2,
   XCircle,
-  AlertTriangle,
   Send,
   Building2,
-  Calendar,
   X
 } from 'lucide-react'
 

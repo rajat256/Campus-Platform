@@ -4,7 +4,6 @@ import {
   Plus,
   Search,
   ExternalLink,
-  Globe,
   Mail,
   MapPin,
   X,
@@ -14,8 +13,7 @@ import {
 export default function CompaniesManagement({
   companies = [],
   onCreateCompany,
-  onDeleteCompany,
-  onRefresh
+  onDeleteCompany
 }) {
   const [showModal, setShowModal] = useState(false)
   const [search, setSearch] = useState('')
@@ -23,8 +21,8 @@ export default function CompaniesManagement({
   const [industry, setIndustry] = useState('Technology & Software')
   const [website, setWebsite] = useState('')
   const [contactEmail, setContactEmail] = useState('')
-  const [location, setLocation] = useState('Bengaluru, India')
-  const [description, setDescription] = useState('')
+  const location = 'Bengaluru, India'
+  const description = ''
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
   const [deletingCompanyId, setDeletingCompanyId] = useState('')

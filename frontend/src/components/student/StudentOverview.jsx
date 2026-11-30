@@ -7,8 +7,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Clock,
-  Sparkles,
-  Building2
+  Sparkles
 } from 'lucide-react'
 import {
   AreaChart,

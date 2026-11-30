@@ -37,7 +37,7 @@ export default function DrivesManagement({
   const [requiredSkills, setRequiredSkills] = useState('')
   const [stipendPerMonth, setStipendPerMonth] = useState('15000')
   const [deadline, setDeadline] = useState(
-    new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]
+    () => new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]
   )
   const [submitting, setSubmitting] = useState(false)
   const [driveError, setDriveError] = useState('')

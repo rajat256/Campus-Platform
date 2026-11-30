@@ -1,44 +1,7 @@
 import React from 'react'
-import { ShieldCheck, Clock, User, Activity, AlertCircle } from 'lucide-react'
+import { ShieldCheck, Clock } from 'lucide-react'
 
 export default function AuditLogsView({ logs = [] }) {
-  const defaultLogs = [
-    {
-      _id: '1',
-      action: 'DRIVE_PUBLISHED',
-      details: 'Published SDE-1 Placement Drive for Google Cloud',
-      user: { name: 'Priya Sharma', email: 'officer@campusconnect.edu' },
-      ipAddress: '192.168.1.42',
-      createdAt: new Date(Date.now() - 1000 * 60 * 15).toISOString()
-    },
-    {
-      _id: '2',
-      action: 'APPLICANT_SHORTLISTED',
-      details: 'Candidate Arjun Rao shortlisted for Technical Interview Round 1',
-      user: { name: 'Priya Sharma', email: 'officer@campusconnect.edu' },
-      ipAddress: '192.168.1.42',
-      createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString()
-    },
-    {
-      _id: '3',
-      action: 'ACADEMIC_VERIFIED',
-      details: 'Verified CGPA (7.11) and Backlogs (0) for student Arjun Rao',
-      user: { name: 'Vikram Mehta', email: 'admin@campusconnect.edu' },
-      ipAddress: '10.0.0.1',
-      createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString()
-    },
-    {
-      _id: '4',
-      action: 'USER_LOGIN',
-      details: 'User authenticated via institutional credentials JWT token',
-      user: { name: 'Arjun Rao', email: 'arjun@campusconnect.edu' },
-      ipAddress: '127.0.0.1',
-      createdAt: new Date(Date.now() - 1000 * 60 * 180).toISOString()
-    }
-  ]
-
-  const list = logs.length > 0 ? logs : defaultLogs
-
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header */}
@@ -51,7 +14,11 @@ export default function AuditLogsView({ logs = [] }) {
 
       {/* Log Feed */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden divide-y divide-slate-800/60">
-        {list.map((log) => (
+        {logs.length === 0 ? (
+          <div className="p-8 text-center text-sm text-slate-400" role="status">
+            No audit records available yet.
+          </div>
+        ) : logs.map((log) => (
           <div key={log._id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-800/30 transition">
             <div className="flex items-start gap-3.5">
               <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 shrink-0 mt-0.5">

@@ -9,11 +9,9 @@ import {
   ArrowRight,
   Code2,
   Check,
-  RotateCcw,
   X,
   FileText,
-  Clock,
-  Layers
+  Clock
 } from 'lucide-react'
 import {
   BarChart,
@@ -184,7 +182,7 @@ const CHEATSHEETS = [
   }
 ]
 
-export default function ReadinessView({ readiness, onRefresh }) {
+export default function ReadinessView({ onRefresh }) {
   // Dynamic Checklist State for Live Real-Time Updating
   const [topics, setTopics] = useState([
     { id: '1', title: 'Data Structures & Algorithms', category: 'DSA', completed: true, questions: 45 },
@@ -202,6 +200,7 @@ export default function ReadinessView({ readiness, onRefresh }) {
   const [selectedAnswers, setSelectedAnswers] = useState({})
   const [quizSubmitted, setQuizSubmitted] = useState(false)
   const [savingProgress, setSavingProgress] = useState(false)
+  const [quizError, setQuizError] = useState('')
 
   // Cheatsheet Modal State
   const [selectedCheatsheet, setSelectedCheatsheet] = useState(null)
@@ -222,6 +221,7 @@ export default function ReadinessView({ readiness, onRefresh }) {
     setCurrentQuestionIndex(0)
     setSelectedAnswers({})
     setQuizSubmitted(false)
+    setQuizError('')
   }
 
   const handleSelectAnswer = (qId, optionIdx) => {
@@ -232,21 +232,20 @@ export default function ReadinessView({ readiness, onRefresh }) {
   const handleFinishQuiz = async () => {
     setQuizSubmitted(true)
     setSavingProgress(true)
+    setQuizError('')
     try {
-      // Mark topic as completed
-      if (activeQuizTopic) {
-        setTopics((prev) =>
-          prev.map((t) => (t.id === activeQuizTopic.id ? { ...t, completed: true } : t))
-        )
-      }
-      // Call backend to update student readiness score
       await api.updatePrepProgress({
         resourceId: activeQuizTopic?.category || 'General',
         status: 'completed'
       })
+      if (activeQuizTopic) {
+        setTopics((previous) =>
+          previous.map((topic) => (topic.id === activeQuizTopic.id ? { ...topic, completed: true } : topic))
+        )
+      }
       if (onRefresh) onRefresh()
-    } catch (_) {
-      // Optimistically retain completed state
+    } catch (requestError) {
+      setQuizError(requestError.message || 'Could not save your quiz progress.')
     } finally {
       setSavingProgress(false)
     }
@@ -266,6 +265,7 @@ export default function ReadinessView({ readiness, onRefresh }) {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
+      {quizError && <div className="portal-alert portal-alert-error" role="alert">{quizError}</div>}
       {/* Hero Score Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-violet-900/60 via-indigo-950 to-slate-900 border border-violet-500/30 p-6 md:p-8 shadow-md">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">

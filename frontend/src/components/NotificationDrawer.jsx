@@ -1,7 +1,7 @@
 import React from 'react'
-import { Bell, Check, X, Clock } from 'lucide-react'
+import { Bell, X, Clock } from 'lucide-react'
 
-export default function NotificationDrawer({
+function NotificationDrawer({
   isOpen,
   notifications = [],
   onClose,
@@ -74,7 +74,9 @@ export default function NotificationDrawer({
                   </div>
                   <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0 flex items-center gap-1">
                     <Clock className="w-3 h-3" />
-                    {new Date(item.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {item.createdAt
+                      ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                      : 'Recently'}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">{item.message}</p>
@@ -86,3 +88,5 @@ export default function NotificationDrawer({
     </div>
   )
 }
+
+export default React.memo(NotificationDrawer)

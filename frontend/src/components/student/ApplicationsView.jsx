@@ -3,15 +3,10 @@ import {
   FileText,
   CheckCircle2,
   XCircle,
-  Building2,
-  Calendar
+  Building2
 } from 'lucide-react'
 
-export default function ApplicationsView({
-  applications = [],
-  onWithdraw,
-  onRefresh
-}) {
+export default function ApplicationsView({ applications = [], onWithdraw }) {
   const [filter, setFilter] = useState('ALL')
 
   const stages = [
@@ -173,7 +168,9 @@ export default function ApplicationsView({
 
                 {/* Footer Timestamp */}
                 <div className="text-[11px] text-slate-400 dark:text-slate-500 pt-1 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/60">
-                  <span>Submitted on {new Date(app.createdAt || Date.now()).toLocaleDateString()}</span>
+                  <span>
+                    Submitted on {app.createdAt ? new Date(app.createdAt).toLocaleDateString() : 'Date unavailable'}
+                  </span>
                   <span>Reference ID: {app._id}</span>
                 </div>
               </div>

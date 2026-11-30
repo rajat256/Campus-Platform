@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useThemeStore } from '../store/themeStore.js'
 
-export default function Navbar({
+function Navbar({
   user,
   view,
   unreadCount,
@@ -138,3 +138,5 @@ export default function Navbar({
     </header>
   )
 }
+
+export default React.memo(Navbar)

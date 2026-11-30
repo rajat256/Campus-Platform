@@ -24,6 +24,7 @@ export default function CertificatesView() {
     }
   }
 
+  // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { loadCertificates() }, [])
 
   const editCertificate = (certificate) => {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Building2, Plus, Users, GraduationCap, X } from 'lucide-react'
+import { Building2, Plus, Users, X } from 'lucide-react'
 
 export default function DepartmentsManagement({
   departments = [],
@@ -8,7 +8,6 @@ export default function DepartmentsManagement({
   const [showModal, setShowModal] = useState(false)
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
-  const [batches, setBatches] = useState('4')
   const [submitting, setSubmitting] = useState(false)
 
   const defaultDepts = [

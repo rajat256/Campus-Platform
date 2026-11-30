@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 
-export default function Sidebar({ user, currentView, onViewChange, onLogout, counts = {} }) {
+function Sidebar({ user, currentView, onViewChange, onLogout, counts = {} }) {
   let navItems = []
 
   if (user?.role === 'student') {
@@ -155,3 +155,5 @@ export default function Sidebar({ user, currentView, onViewChange, onLogout, cou
     </aside>
   )
 }
+
+export default React.memo(Sidebar)

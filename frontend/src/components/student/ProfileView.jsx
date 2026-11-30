@@ -32,13 +32,13 @@ export default function ProfileView({
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [collegeName, setCollegeName] = useState('')
-  const [currentSemester, setCurrentSemester] = useState(6)
-  const [cgpa, setCgpa] = useState('7.8')
+  const [currentSemester, setCurrentSemester] = useState('')
+  const [cgpa, setCgpa] = useState('')
   const [activeBacklogs, setActiveBacklogs] = useState(0)
   const [historicalBacklogs, setHistoricalBacklogs] = useState(0)
-  const [departmentCode, setDepartmentCode] = useState('CSE')
-  const [branch, setBranch] = useState('Computer Science & Engineering')
-  const [graduationBatch, setGraduationBatch] = useState(2027)
+  const [departmentCode, setDepartmentCode] = useState('')
+  const [branch, setBranch] = useState('')
+  const [graduationBatch, setGraduationBatch] = useState('')
 
   // Technical & Professional details
   const [skills, setSkills] = useState([])
@@ -68,56 +68,29 @@ export default function ProfileView({
   const [activeTab, setActiveTab] = useState('academic') // 'academic' | 'skills' | 'projects' | 'resume' | 'settings'
 
   // Initialize & synchronize when user/profile changes
+  /* eslint-disable react/set-state-in-effect */
   useEffect(() => {
     const data = profile || user || {}
     setName(data.name || user?.name || '')
-    setPhone(data.phone || user?.phone || '+91 91234 56789')
-    setCollegeName(data.collegeName || 'National Institute of Technology')
-    setCurrentSemester(data.currentSemester || 6)
-    setCgpa(String(data.cgpa ?? '7.8'))
+    setPhone(data.phone || user?.phone || '')
+    setCollegeName(data.collegeName || '')
+    setCurrentSemester(data.currentSemester ?? '')
+    setCgpa(data.cgpa == null ? '' : String(data.cgpa))
     setActiveBacklogs(data.activeBacklogs ?? 0)
     setHistoricalBacklogs(data.historicalBacklogs ?? 0)
-    setDepartmentCode(data.departmentCode || data.department?.code || 'CSE')
-    setBranch(data.branch || 'Computer Science & Engineering')
-    setGraduationBatch(data.graduationBatch || 2027)
+    setDepartmentCode(data.departmentCode || data.department?.code || '')
+    setBranch(data.branch || '')
+    setGraduationBatch(data.graduationBatch ?? '')
 
-    setSkills(
-      Array.isArray(data.skills) && data.skills.length > 0
-        ? data.skills
-        : ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'Python', 'Tailwind CSS']
-    )
+    setSkills(Array.isArray(data.skills) ? data.skills : [])
+    setProgrammingLanguages(Array.isArray(data.programmingLanguages) ? data.programmingLanguages : [])
+    setProjects(Array.isArray(data.projects) ? data.projects : [])
 
-    setProgrammingLanguages(
-      Array.isArray(data.programmingLanguages) && data.programmingLanguages.length > 0
-        ? data.programmingLanguages
-        : ['JavaScript', 'TypeScript', 'Python', 'C++']
-    )
-
-    setProjects(
-      Array.isArray(data.projects) && data.projects.length > 0
-        ? data.projects
-        : [
-            {
-              id: 'p1',
-              title: 'CampusConnect Placement Platform',
-              description: 'Full-stack campus opportunity portal with automated eligibility calculation and multi-round candidate tracking.',
-              techStack: ['React', 'Node.js', 'Express', 'MongoDB', 'Tailwind CSS'],
-              link: 'https://github.com/arjun-rao/campusconnect'
-            },
-            {
-              id: 'p2',
-              title: 'Distributed Task Queue & Job Scheduler',
-              description: 'High-throughput asynchronous task scheduler using Redis pub/sub and Node worker threads.',
-              techStack: ['Node.js', 'Redis', 'Docker'],
-              link: 'https://github.com/arjun-rao/task-queue'
-            }
-          ]
-    )
-
-    setGithubUrl(data.githubUrl || 'https://github.com/arjun-rao')
-    setLinkedinUrl(data.linkedinUrl || 'https://linkedin.com/in/arjun-rao')
-    setPortfolioUrl(data.portfolioUrl || 'https://arjunrao.dev')
+    setGithubUrl(data.githubUrl || '')
+    setLinkedinUrl(data.linkedinUrl || '')
+    setPortfolioUrl(data.portfolioUrl || '')
   }, [user, profile])
+  /* eslint-enable react/set-state-in-effect */
 
   const isVerified = Boolean(profile?.isAcademicVerified ?? user?.isAcademicVerified)
 
@@ -185,16 +158,20 @@ export default function ProfileView({
         name,
         phone,
         collegeName,
-        currentSemester: Number(currentSemester),
-        cgpa: Number(cgpa),
+        currentSemester: currentSemester === '' ? undefined : Number(currentSemester),
+        cgpa: cgpa === '' ? undefined : Number(cgpa),
         activeBacklogs: Number(activeBacklogs),
         historicalBacklogs: Number(historicalBacklogs),
-        departmentCode,
-        branch,
-        graduationBatch: Number(graduationBatch),
+        departmentCode: departmentCode || undefined,
+        branch: branch || undefined,
+        graduationBatch: graduationBatch === '' ? undefined : Number(graduationBatch),
         skills,
         programmingLanguages,
-        projects,
+        projects: projects.map((project) => ({
+          ...project,
+          liveUrl: project.liveUrl || project.link || project.githubUrl || '',
+          githubUrl: project.githubUrl || ''
+        })),
         githubUrl,
         linkedinUrl,
         portfolioUrl
@@ -248,7 +225,7 @@ export default function ProfileView({
   ]
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto animate-in fade-in duration-300">
+    <div className="w-full min-w-0 space-y-6 max-w-5xl mx-auto animate-in fade-in duration-300">
       {/* Top Profile Header Card */}
       <div className="p-6 md:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden transition-colors">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
@@ -324,14 +301,14 @@ export default function ProfileView({
 
       {/* Verification Notice Banner */}
       {isVerified ? (
-        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>
+            <span className="min-w-0">
               <strong>Academic Records Verified:</strong> Your CGPA ({cgpa}) and backlog status are verified by the placement department. You are eligible to apply for matching corporate drives.
             </span>
           </div>
-          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 shrink-0">
+          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 shrink-0 sm:self-auto self-start">
             <Lock className="w-3 h-3" /> Official Placement Seal
           </span>
         </div>
@@ -355,6 +332,11 @@ export default function ProfileView({
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               These verified metrics feed directly into the automated company eligibility matching engine.
             </p>
+            {isVerified && (
+              <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-2">
+                Verified academic records are locked. Contact the placement department to request a correction.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -419,9 +401,11 @@ export default function ProfileView({
                   step="0.01"
                   min="0"
                   max="10"
+                  required={!isVerified}
+                  disabled={isVerified}
                   value={cgpa}
                   onChange={(e) => setCgpa(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition disabled:opacity-70 disabled:cursor-not-allowed"
                 />
                 <span className="absolute right-3.5 top-2.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
                   / 10.0
@@ -436,9 +420,10 @@ export default function ProfileView({
               <input
                 type="number"
                 min="0"
+                disabled={isVerified}
                 value={activeBacklogs}
                 onChange={(e) => setActiveBacklogs(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition"
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition disabled:opacity-70 disabled:cursor-not-allowed"
               />
             </div>
 
@@ -448,9 +433,15 @@ export default function ProfileView({
               </label>
               <select
                 value={departmentCode}
-                onChange={(e) => setDepartmentCode(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition"
+                disabled={isVerified}
+                onChange={(e) => {
+                  const code = e.target.value
+                  setDepartmentCode(code)
+                  setBranch(e.target.selectedOptions[0]?.textContent.replace(/\s*\([^)]*\)$/, '') || '')
+                }}
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition disabled:opacity-70 disabled:cursor-not-allowed"
               >
+                <option value="">Select department</option>
                 <option value="CSE">Computer Science & Engineering (CSE)</option>
                 <option value="IT">Information Technology (IT)</option>
                 <option value="ECE">Electronics & Communication (ECE)</option>
@@ -465,9 +456,11 @@ export default function ProfileView({
               </label>
               <input
                 type="number"
+                required={!isVerified}
+                disabled={isVerified}
                 value={graduationBatch}
                 onChange={(e) => setGraduationBatch(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition"
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition disabled:opacity-70 disabled:cursor-not-allowed"
               />
             </div>
           </div>
@@ -717,9 +710,9 @@ export default function ProfileView({
                       <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                         {proj.title}
                       </h4>
-                      {proj.link && (
+                      {(proj.link || proj.liveUrl || proj.githubUrl) && (
                         <a
-                          href={proj.link}
+                          href={proj.link || proj.liveUrl || proj.githubUrl}
                           target="_blank"
                           rel="noreferrer"
                           className="text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 text-[11px] font-medium"

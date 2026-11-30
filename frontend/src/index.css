@@ -1416,6 +1416,103 @@ body {
   color: #e4e9f4;
 }
 
+.dark .settings-card-heading p {
+  color: #a7b3c8;
+}
+
+.dark .settings-fields label,
+.dark .security-form label {
+  color: #dbe5f5;
+}
+
+.dark .settings-value,
+.dark .security-form input,
+.dark .security-form select,
+.dark .security-form textarea,
+.dark .security-form label .mfa-secret {
+  border-color: #34415b;
+  background: #0b1220;
+  color: #e5edf9;
+}
+
+.dark .security-form input,
+.dark .security-form select {
+  color-scheme: dark;
+}
+
+.dark .security-form input:focus,
+.dark .security-form select:focus,
+.dark .security-form textarea:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px #818cf829;
+}
+
+.dark .portal-tabs {
+  border: 1px solid #29344a;
+  background: #0f172a;
+}
+
+.dark .portal-tabs button {
+  color: #cbd5e1;
+}
+
+.dark .portal-tabs button:hover {
+  background: #1e293b;
+}
+
+.dark .portal-tabs button.active {
+  border-color: #465672;
+  background: #263449;
+  color: #f8fafc;
+  box-shadow: 0 1px 3px #00000040;
+}
+
+.dark .settings-note {
+  border-color: #34415b;
+  background: #111a2b;
+  color: #b6c2d6;
+}
+
+.dark .security-setup-start {
+  border-color: #34415b;
+  background: #111a2b;
+}
+
+.dark .security-info-icon {
+  background: #242d52;
+  color: #a5b4fc;
+}
+
+.dark .security-setup-start h2 {
+  color: #e5edf9;
+}
+
+.dark .security-setup-start p {
+  color: #a7b3c8;
+}
+
+.dark .settings-page .portal-primary {
+  border-color: #6366f1;
+  background: #4f46e5;
+  color: #fff;
+}
+
+.dark .settings-page .portal-primary:hover {
+  background: #6366f1;
+}
+
+.dark .settings-page .portal-alert-error {
+  border-color: #76303b;
+  background: #351820;
+  color: #fecdd3;
+}
+
+.dark .settings-page .portal-alert-success {
+  border-color: #286044;
+  background: #11291e;
+  color: #bbf7d0;
+}
+
 @media (max-width: 1020px) {
   .student-sidebar {
     width: 220px;

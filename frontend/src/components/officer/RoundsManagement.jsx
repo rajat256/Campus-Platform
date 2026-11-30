@@ -3,16 +3,11 @@ import {
   Layers,
   Plus,
   Clock,
-  CheckCircle2,
-  XCircle,
+  Check,
   Users,
-  Calendar,
   X,
   MapPin,
-  Award,
-  Video,
-  Check,
-  ChevronDown
+  Award
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 
@@ -29,10 +24,11 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
   const [roundType, setRoundType] = useState('technical')
   const [venue, setVenue] = useState('Google Meet (Virtual Room)')
   const [scheduledDate, setScheduledDate] = useState(
-    new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0]
+    () => new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0]
   )
   const [submitting, setSubmitting] = useState(false)
   const [createError, setCreateError] = useState('')
+  const [error, setError] = useState('')
 
   // Add Candidates State
   const [selectedCandidateAppIds, setSelectedCandidateAppIds] = useState([])
@@ -43,23 +39,31 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
 
   // Fetch live rounds whenever drive selection changes
   const fetchRounds = async (driveId) => {
-    if (!driveId) return
+    if (!driveId) {
+      setRounds([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setError('')
     try {
       const res = await api.getRounds(driveId)
       setRounds(res.data?.rounds || res.rounds || [])
-    } catch (_) {
+    } catch (requestError) {
+      setError(requestError.message || 'Could not load interview rounds.')
       setRounds([])
     } finally {
       setLoading(false)
     }
   }
 
+  /* eslint-disable react/set-state-in-effect */
   useEffect(() => {
     if (selectedDriveId) {
       fetchRounds(selectedDriveId)
     }
   }, [selectedDriveId])
+  /* eslint-enable react/set-state-in-effect */
 
   // Create Round
   const handleCreateRound = async (e) => {
@@ -96,11 +100,14 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
   const handleAddCandidates = async () => {
     if (!selectedRoundForCandidates || selectedCandidateAppIds.length === 0) return
     setSubmitting(true)
+    setError('')
     try {
       await api.addCandidatesToRound(selectedRoundForCandidates._id, selectedCandidateAppIds)
       await fetchRounds(selectedDriveId)
       setSelectedRoundForCandidates(null)
       setSelectedCandidateAppIds([])
+    } catch (requestError) {
+      setError(requestError.message || 'Could not add candidates to this round.')
     } finally {
       setSubmitting(false)
     }
@@ -108,6 +115,7 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
 
   // Record Candidate Result
   const handleUpdateResult = async (roundId, candidateId, resultStatus) => {
+    setError('')
     try {
       await api.updateCandidateResult(roundId, candidateId, {
         result: resultStatus,
@@ -116,11 +124,14 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
         feedback: activeCandidateFeedback[candidateId] || undefined
       })
       await fetchRounds(selectedDriveId)
-    } catch (_) {}
+    } catch (requestError) {
+      setError(requestError.message || 'Could not update the candidate result.')
+    }
   }
 
   // Complete Round
   const handleCompleteRound = async (roundId) => {
+    setError('')
     try {
       await api.completeRound(roundId)
       setRounds(
@@ -128,7 +139,9 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
           (r._id || r.id) === roundId ? { ...r, isCompleted: true } : r
         )
       )
-    } catch (_) {}
+    } catch (requestError) {
+      setError(requestError.message || 'Could not complete the interview round.')
+    }
   }
 
   // Filter applications for current drive
@@ -150,6 +163,8 @@ export default function RoundsManagement({ drives = [], applications = [] }) {
             Schedule interview stages, manage qualified candidate pools, and record real-time evaluation feedback.
           </p>
         </div>
+
+        {error && <div className="portal-alert portal-alert-error" role="alert">{error}</div>}
 
         <div className="flex flex-wrap items-center gap-3">
           <select

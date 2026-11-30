@@ -28,6 +28,7 @@ export default function AttendanceView({ profile }) {
     }
   }
 
+  // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { loadAttendance() }, [])
   const submitAttendance = async (event) => {
     event.preventDefault()

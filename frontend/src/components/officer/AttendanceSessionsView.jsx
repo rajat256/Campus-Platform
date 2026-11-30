@@ -17,7 +17,7 @@ function addMinutesToLocalDateTime(value, minutes) {
 export default function AttendanceSessionsView() {
   const [sessions, setSessions] = useState([])
   const [title, setTitle] = useState('')
-  const [sessionDate, setSessionDate] = useState(localDateTime(new Date()))
+  const [sessionDate, setSessionDate] = useState(() => localDateTime(new Date()))
   const [expiryMinutes, setExpiryMinutes] = useState(60)
   const [createdCode, setCreatedCode] = useState('')
   const [createdExpiresAt, setCreatedExpiresAt] = useState('')
@@ -37,6 +37,7 @@ export default function AttendanceSessionsView() {
     }
   }
 
+  // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { loadSessions() }, [])
 
   const createSession = async (event) => {

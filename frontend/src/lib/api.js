@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const client = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+  baseURL: import.meta.env.VITE_API_URL || '/api'
 })
 
 client.interceptors.request.use((config) => {
@@ -22,11 +22,18 @@ client.interceptors.response.use(
   },
   (error) => {
     const data = error.response?.data
-    const message = data?.message || data?.error || 'Request failed'
+    const message = data?.message || data?.error || (
+      error.code === 'ERR_NETWORK'
+        ? 'Unable to reach the server. Check your connection and try again.'
+        : 'Request failed'
+    )
     const apiError = new Error(message)
     apiError.status = error.response?.status
     apiError.reasons = data?.reasons || []
     apiError.errors = data?.errors || []
+    if (apiError.status >= 500 && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('campusconnect:server-error'))
+    }
     throw apiError
   }
 )

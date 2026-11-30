@@ -1,44 +1,109 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { lazy, Suspense, useEffect, useState, useCallback, useMemo } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import Navbar from './components/Navbar.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import Toast from './components/Toast.jsx'
 import NotificationDrawer from './components/NotificationDrawer.jsx'
 import EligibilityModal from './components/EligibilityModal.jsx'
 import AuthScreen from './components/auth/AuthScreen.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
+import { RouteStatusPage } from './components/RouteStatusPages.jsx'
 
 // Student Views
-import StudentDashboard from './components/student/StudentDashboard.jsx'
-import OpportunitiesView from './components/student/OpportunitiesView.jsx'
-import ApplicationsView from './components/student/ApplicationsView.jsx'
-import ReadinessView from './components/student/ReadinessView.jsx'
-import ProfileView from './components/student/ProfileView.jsx'
-import InternshipsView from './components/student/InternshipsView.jsx'
-import CertificatesView from './components/student/CertificatesView.jsx'
-import AttendanceView from './components/student/AttendanceView.jsx'
-import MockInterviewsView from './components/student/MockInterviewsView.jsx'
-import SettingsView from './components/student/SettingsView.jsx'
+const StudentDashboard = lazy(() => import('./components/student/StudentDashboard.jsx'))
+const OpportunitiesView = lazy(() => import('./components/student/OpportunitiesView.jsx'))
+const ApplicationsView = lazy(() => import('./components/student/ApplicationsView.jsx'))
+const ReadinessView = lazy(() => import('./components/student/ReadinessView.jsx'))
+const ProfileView = lazy(() => import('./components/student/ProfileView.jsx'))
+const InternshipsView = lazy(() => import('./components/student/InternshipsView.jsx'))
+const CertificatesView = lazy(() => import('./components/student/CertificatesView.jsx'))
+const AttendanceView = lazy(() => import('./components/student/AttendanceView.jsx'))
+const MockInterviewsView = lazy(() => import('./components/student/MockInterviewsView.jsx'))
+const SettingsView = lazy(() => import('./components/student/SettingsView.jsx'))
 
 // Officer Views
-import OfficerOverview from './components/officer/OfficerOverview.jsx'
-import DrivesManagement from './components/officer/DrivesManagement.jsx'
-import ApplicantsManagement from './components/officer/ApplicantsManagement.jsx'
-import CompaniesManagement from './components/officer/CompaniesManagement.jsx'
-import RoundsManagement from './components/officer/RoundsManagement.jsx'
-import AttendanceSessionsView from './components/officer/AttendanceSessionsView.jsx'
-import MockInterviewManagement from './components/officer/MockInterviewManagement.jsx'
+const OfficerOverview = lazy(() => import('./components/officer/OfficerOverview.jsx'))
+const DrivesManagement = lazy(() => import('./components/officer/DrivesManagement.jsx'))
+const ApplicantsManagement = lazy(() => import('./components/officer/ApplicantsManagement.jsx'))
+const CompaniesManagement = lazy(() => import('./components/officer/CompaniesManagement.jsx'))
+const RoundsManagement = lazy(() => import('./components/officer/RoundsManagement.jsx'))
+const AttendanceSessionsView = lazy(() => import('./components/officer/AttendanceSessionsView.jsx'))
+const MockInterviewManagement = lazy(() => import('./components/officer/MockInterviewManagement.jsx'))
 
 // Admin Views
-import UserManagement from './components/admin/UserManagement.jsx'
-import DepartmentsManagement from './components/admin/DepartmentsManagement.jsx'
-import AuditLogsView from './components/admin/AuditLogsView.jsx'
+const UserManagement = lazy(() => import('./components/admin/UserManagement.jsx'))
+const DepartmentsManagement = lazy(() => import('./components/admin/DepartmentsManagement.jsx'))
+const AuditLogsView = lazy(() => import('./components/admin/AuditLogsView.jsx'))
 
 import { api } from './lib/api.js'
 import { connectRealtime } from './lib/realtime.js'
 import { useAuthStore } from './store/authStore.js'
 
+const roleViews = {
+  student: [
+    ['Overview', 'dashboard'],
+    ['My Profile', 'profile'],
+    ['Internships', 'internships'],
+    ['Certificates', 'certificates'],
+    ['Attendance', 'attendance'],
+    ['Opportunities', 'opportunities'],
+    ['Applications', 'applications'],
+    ['Mock Interviews', 'mock-interviews'],
+    ['Readiness & Prep', 'readiness'],
+    ['Settings', 'settings']
+  ],
+  placement_officer: [
+    ['Overview', 'dashboard'],
+    ['Placement Drives', 'drives'],
+    ['Applicants', 'applicants'],
+    ['Interview Rounds', 'interview-rounds'],
+    ['Attendance Sessions', 'attendance-sessions'],
+    ['Mock Interview Management', 'mock-interviews'],
+    ['Companies', 'companies'],
+    ['Analytics', 'analytics']
+  ],
+  recruiter: [
+    ['Overview', 'dashboard'],
+    ['Placement Drives', 'drives'],
+    ['Applicants', 'applicants'],
+    ['Interview Rounds', 'interview-rounds']
+  ],
+  faculty_mentor: [
+    ['Overview', 'dashboard'],
+    ['Mentees', 'mentees'],
+    ['Mock Interviews', 'mock-interviews'],
+    ['Analytics', 'analytics']
+  ],
+  admin: [
+    ['Overview', 'dashboard'],
+    ['User Accounts', 'users'],
+    ['Departments', 'departments'],
+    ['Audit Logs', 'audit-logs'],
+    ['Placement Drives', 'drives'],
+    ['Attendance Sessions', 'attendance-sessions'],
+    ['Mock Interview Management', 'mock-interviews'],
+    ['Analytics', 'analytics']
+  ]
+}
+
+const routeDefinitions = Object.entries(roleViews).flatMap(([role, views]) => {
+  const prefix = role === 'placement_officer' ? 'officer' : role === 'faculty_mentor' ? 'mentor' : role
+  return views.map(([view, slug]) => ({
+    role,
+    view,
+    path: `/${prefix}/${slug}`
+  }))
+})
+
+const homePathForRole = (role) => routeDefinitions.find((route) => route.role === role)?.path || '/403'
+const pathForView = (role, view) => routeDefinitions.find((route) => route.role === role && route.view === view)?.path
+
 export default function App() {
   const { user, profile, loading, setSession, setProfile, setLoading, clearSession } = useAuthStore()
-  const [currentView, setCurrentView] = useState('Overview')
+  const navigate = useNavigate()
+  const location = useLocation()
+  const currentRoute = routeDefinitions.find((route) => route.path === location.pathname)
+  const currentView = currentRoute?.view || (location.pathname === '/403' ? 'Access Denied' : location.pathname === '/500' ? 'Server Error' : 'Not Found')
   const [toast, setToast] = useState(null)
   const [authError, setAuthError] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
@@ -49,17 +114,41 @@ export default function App() {
   const [drives, setDrives] = useState([])
   const [applications, setApplications] = useState([])
   const [companies, setCompanies] = useState([])
-  const [readiness, setReadiness] = useState(null)
   const [analytics, setAnalytics] = useState(null)
   const [departmentStats, setDepartmentStats] = useState([])
   const [usersList, setUsersList] = useState([])
   const [departments, setDepartments] = useState([])
   const [auditLogs, setAuditLogs] = useState([])
+  const sidebarCounts = useMemo(() => ({
+    drives: drives.length,
+    applications: applications.length,
+    users: usersList.length
+  }), [drives.length, applications.length, usersList.length])
 
   const notify = useCallback((message, type = 'success') => {
     setToast({ message, type })
     setTimeout(() => setToast(null), 3500)
   }, [])
+  const openNotifications = useCallback(() => setShowNotifications(true), [])
+  const closeNotifications = useCallback(() => setShowNotifications(false), [])
+  const closeToast = useCallback(() => setToast(null), [])
+  const handleMarkAllNotificationsRead = useCallback(async () => {
+    try {
+      await api.markAllNotificationsRead()
+      setUnreadNotifications([])
+      notify('All notifications marked as read', 'info')
+    } catch (error) {
+      notify(error.message || 'Could not mark notifications as read.', 'error')
+    }
+  }, [notify])
+  const handleMarkNotificationRead = useCallback(async (id) => {
+    try {
+      await api.markNotificationRead(id)
+      setUnreadNotifications((previous) => previous.filter((notification) => (notification._id || notification.id) !== id))
+    } catch (error) {
+      notify(error.message || 'Could not mark this notification as read.', 'error')
+    }
+  }, [notify])
 
   // Restore session on load
   useEffect(() => {
@@ -74,10 +163,19 @@ export default function App() {
         const p = res.data?.profile || res.profile
         setSession(u, token, p)
       })
-      .catch(() => {
+      .catch((error) => {
         clearSession()
+        if (error.status !== 401) {
+          setAuthError(error.message || 'Could not verify your session. Please sign in again.')
+        }
       })
-  }, [clearSession, setLoading, setSession])
+  }, [clearSession, setAuthError, setLoading, setSession])
+
+  useEffect(() => {
+    const handleServerError = () => navigate('/500')
+    window.addEventListener('campusconnect:server-error', handleServerError)
+    return () => window.removeEventListener('campusconnect:server-error', handleServerError)
+  }, [navigate])
 
   // Fetch live domain data based on role
   const refreshData = useCallback(() => {
@@ -86,31 +184,27 @@ export default function App() {
     if (user.role === 'student') {
       api.getOpportunities()
         .then((res) => setDrives(res.data || res.drives || []))
-        .catch(() => {})
+        .catch((error) => notify(error.message || 'Could not load opportunities.', 'error'))
 
       api.getStudentApplications()
         .then((res) => setApplications(res.data || res.applications || []))
-        .catch(() => {})
-
-      api.getPrepProgress()
-        .then((res) => setReadiness(res.data || res.readiness || null))
-        .catch(() => {})
+        .catch((error) => notify(error.message || 'Could not load your applications.', 'error'))
 
       api.getStudentProfile()
         .then((res) => setProfile(res.data?.profile || res.profile))
-        .catch(() => {})
+        .catch((error) => notify(error.message || 'Could not load your profile.', 'error'))
     } else {
       api.drives()
         .then((res) => setDrives(res.data || res.drives || []))
-        .catch(() => {})
+        .catch((error) => notify(error.message || 'Could not load placement drives.', 'error'))
 
       api.applications()
         .then((res) => setApplications(res.data || res.applications || []))
-        .catch(() => {})
+        .catch((error) => notify(error.message || 'Could not load applications.', 'error'))
 
       api.getCompanies()
         .then((res) => setCompanies(res.data?.companies || res.data || []))
-        .catch(() => {})
+        .catch((error) => notify(error.message || 'Could not load companies.', 'error'))
     }
 
     if (['placement_officer', 'admin'].includes(user.role)) {
@@ -125,20 +219,20 @@ export default function App() {
     if (user.role === 'admin') {
       api.getUsers()
         .then((res) => setUsersList(res.data || []))
-        .catch(() => {})
+        .catch((error) => notify(error.message || 'Could not load users.', 'error'))
 
       api.getDepartments()
         .then((res) => setDepartments(res.data?.departments || res.data || []))
-        .catch(() => {})
+        .catch((error) => notify(error.message || 'Could not load departments.', 'error'))
 
       api.getAuditLogs({ limit: 20 })
         .then((res) => setAuditLogs(res.data || []))
-        .catch(() => {})
+        .catch((error) => notify(error.message || 'Could not load audit logs.', 'error'))
     }
 
     api.getNotifications({ limit: 10, unreadOnly: 'true' })
       .then((res) => setUnreadNotifications(res.data?.notifications || []))
-      .catch(() => {})
+      .catch((error) => notify(error.message || 'Could not load notifications.', 'error'))
   }, [notify, user, setProfile])
 
   useEffect(() => {
@@ -185,7 +279,7 @@ export default function App() {
       const t = res.data?.token || res.token
       const p = res.data?.profile || res.profile
       setSession(u, t, p)
-      setCurrentView('Overview')
+      navigate(homePathForRole(u.role), { replace: true })
       notify(`Welcome back, ${u.name}!`, 'success')
       return { authenticated: true }
     } catch (err) {
@@ -202,7 +296,7 @@ export default function App() {
       const token = res.data?.token || res.token
       const p = res.data?.profile || res.profile
       setSession(u, token, p)
-      setCurrentView('Overview')
+      navigate(homePathForRole(u.role), { replace: true })
       notify(`Welcome back, ${u.name}!`, 'success')
       return { authenticated: true }
     } catch (err) {
@@ -218,31 +312,32 @@ export default function App() {
       const u = res.data?.user || res.user
       const t = res.data?.token || res.token
       setSession(u, t)
-      setCurrentView('Overview')
+      navigate(homePathForRole(u.role), { replace: true })
       notify('Registration successful! Complete your profile to apply.', 'success')
     } catch (err) {
       setAuthError(err.message || 'Registration failed')
     }
   }
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
+    let logoutError
     try {
       await api.logout()
-    } catch (_) {}
+    } catch (error) {
+      logoutError = error
+    }
     clearSession()
-    notify('Logged out successfully', 'info')
-  }
+    setAuthError(logoutError
+      ? `Signed out on this device, but server logout failed: ${logoutError.message || 'Please try again.'}`
+      : '')
+  }, [clearSession, setAuthError])
 
   // Domain Actions
   const handleApplyDrive = async (driveId, coverNote) => {
     try {
       const res = await api.applyDrive(driveId, coverNote)
-      const newApp = res.data?.application || res.application || {
-        _id: 'app_' + Date.now(),
-        drive: drives.find((d) => d._id === driveId),
-        status: 'applied',
-        createdAt: new Date().toISOString()
-      }
+      const newApp = res.data?.application || res.application
+      if (!newApp) throw new Error('The server did not return the submitted application.')
       setApplications((prev) => [newApp, ...prev])
       notify('Application submitted successfully!', 'success')
       refreshData()
@@ -308,7 +403,8 @@ export default function App() {
   const handleCreateDrive = async (drivePayload) => {
     try {
       const res = await api.createDrive(drivePayload)
-      const newDrive = res.data?.drive || res.drive || { ...drivePayload, _id: 'd_' + Date.now() }
+      const newDrive = res.data?.drive || res.drive
+      if (!newDrive) throw new Error('The server did not return the created placement drive.')
       setDrives((prev) => [newDrive, ...prev])
       refreshData()
       notify('Placement drive created successfully!', 'success')
@@ -410,7 +506,8 @@ export default function App() {
   const handleCreateCompany = async (companyPayload) => {
     try {
       const res = await api.createCompany(companyPayload)
-      const newCompany = res.data?.company || res.company || { ...companyPayload, _id: 'comp_' + Date.now() }
+      const newCompany = res.data?.company || res.company
+      if (!newCompany) throw new Error('The server did not return the created company.')
       setCompanies((prev) => [newCompany, ...prev])
       notify('Corporate partner added successfully!', 'success')
       return newCompany
@@ -463,11 +560,120 @@ export default function App() {
 
   const handleCreateDepartment = async (deptPayload) => {
     try {
-      await api.createDepartment(deptPayload)
-      setDepartments((prev) => [...prev, deptPayload])
+      const res = await api.createDepartment(deptPayload)
+      const department = res.data?.department || res.department
+      if (!department) throw new Error('The server did not return the created department.')
+      setDepartments((prev) => [...prev, department])
       notify('Department created successfully!', 'success')
     } catch (err) {
       notify(err.message || 'Failed to create department', 'error')
+    }
+  }
+
+  const navigateToView = useCallback((view) => {
+    const path = pathForView(user?.role, view)
+    if (path) {
+      navigate(path)
+    } else {
+      notify('This page is not available for your account.', 'error')
+    }
+  }, [navigate, notify, user?.role])
+
+  const homePath = homePathForRole(user?.role)
+  const renderView = (view) => {
+    const overview = (
+      <OfficerOverview
+        analytics={analytics}
+        departmentStats={departmentStats}
+        drives={drives}
+        applications={applications}
+        onNavigate={navigateToView}
+        onExportCSV={handleExportCSV}
+      />
+    )
+
+    switch (view) {
+      case 'Overview':
+        return user.role === 'student'
+          ? <StudentDashboard user={user} profile={profile} onNavigate={navigateToView} />
+          : overview
+      case 'My Profile':
+        return (
+          <ProfileView
+            user={user}
+            profile={profile}
+            onSaveProfile={handleSaveProfile}
+            onUploadResume={handleUploadResume}
+            onUploadCoverLetter={handleUploadCoverLetter}
+          />
+        )
+      case 'Internships':
+        return <InternshipsView />
+      case 'Certificates':
+        return <CertificatesView />
+      case 'Attendance':
+        return <AttendanceView profile={profile} />
+      case 'Opportunities':
+        return (
+          <OpportunitiesView
+            drives={drives}
+            profile={profile}
+            applications={applications}
+            onOpenEligibility={setSelectedDriveForEligibility}
+          />
+        )
+      case 'Applications':
+        return <ApplicationsView applications={applications} onWithdraw={handleWithdrawApplication} />
+      case 'Readiness & Prep':
+        return <ReadinessView onRefresh={refreshData} />
+      case 'Settings':
+        return <SettingsView user={user} profile={profile} onEditProfile={() => navigateToView('My Profile')} />
+      case 'Mock Interviews':
+        return user.role === 'student'
+          ? <MockInterviewsView onNavigate={navigateToView} />
+          : <MockInterviewManagement />
+      case 'Placement Drives':
+        return (
+          <DrivesManagement
+            drives={drives}
+            companies={user.role === 'recruiter' ? undefined : companies}
+            onCreateDrive={handleCreateDrive}
+            onCreateCompany={user.role === 'recruiter' ? undefined : handleCreateCompany}
+            onPublishDrive={handlePublishDrive}
+            onCloseDrive={handleCloseDrive}
+            onDeleteDrive={handleDeleteDrive}
+            onRefresh={refreshData}
+          />
+        )
+      case 'Applicants':
+        return (
+          <ApplicantsManagement
+            applications={applications}
+            drives={drives}
+            onUpdateStatus={handleUpdateApplicationStatus}
+            onBulkShortlist={handleBulkShortlist}
+            onExportCSV={handleExportCSV}
+          />
+        )
+      case 'Interview Rounds':
+        return <RoundsManagement drives={drives} />
+      case 'Attendance Sessions':
+        return <AttendanceSessionsView />
+      case 'Mock Interview Management':
+        return <MockInterviewManagement />
+      case 'Companies':
+        return <CompaniesManagement companies={companies} onCreateCompany={handleCreateCompany} onDeleteCompany={handleDeleteCompany} />
+      case 'Mentees':
+      case 'Analytics':
+        return overview
+      case 'User Accounts':
+        return <UserManagement users={usersList} onUpdateUserStatus={handleUpdateUserStatus} onVerifyStudent={handleVerifyStudentAcademic} onRefresh={refreshData} />
+      case 'Departments':
+        return <DepartmentsManagement departments={departments} onCreateDepartment={handleCreateDepartment} />
+      case 'Audit Logs':
+        return <AuditLogsView logs={auditLogs} />
+      default:
+        return null
     }
   }
 
@@ -483,7 +689,20 @@ export default function App() {
   }
 
   if (!user) {
-    return <AuthScreen onLogin={handleLogin} onVerifyMfa={handleVerifyMfaLogin} onRegister={handleRegister} error={authError} />
+    return (
+      <Routes>
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/login" element={<AuthScreen onLogin={handleLogin} onVerifyMfa={handleVerifyMfaLogin} onRegister={handleRegister} error={authError} />} />
+        <Route path="/student/*" element={<Navigate to="/login" replace />} />
+        <Route path="/officer/*" element={<Navigate to="/login" replace />} />
+        <Route path="/recruiter/*" element={<Navigate to="/login" replace />} />
+        <Route path="/mentor/*" element={<Navigate to="/login" replace />} />
+        <Route path="/admin/*" element={<Navigate to="/login" replace />} />
+        <Route path="/403" element={<RouteStatusPage code="403" title="Access denied" description="Your account does not have permission to view this page." homePath="/login" />} />
+        <Route path="/500" element={<RouteStatusPage code="500" title="Server error" description="The server could not complete your request. Please try again." homePath="/login" retry={() => window.location.reload()} />} />
+        <Route path="*" element={<RouteStatusPage code="404" title="Page not found" description="The page you requested does not exist or may have moved." homePath="/login" />} />
+      </Routes>
+    )
   }
 
   return (
@@ -492,13 +711,9 @@ export default function App() {
       <Sidebar
         user={user}
         currentView={currentView}
-        onViewChange={setCurrentView}
+        onViewChange={navigateToView}
         onLogout={handleLogout}
-        counts={{
-          drives: drives.length,
-          applications: applications.length,
-          users: usersList.length
-        }}
+        counts={sidebarCounts}
       />
 
       {/* Main Content Viewport */}
@@ -507,191 +722,63 @@ export default function App() {
           user={user}
           view={currentView}
           unreadCount={unreadNotifications.length}
-          onOpenNotifications={() => setShowNotifications(true)}
+          onOpenNotifications={openNotifications}
           onRefresh={refreshData}
           onLogout={handleLogout}
         />
 
         <main className={`flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto ${user.role === 'student' ? 'portal-main' : ''}`}>
-          {/* Student Role Views */}
-          {user.role === 'student' && (
-            <>
-              {currentView === 'Overview' && (
-                <StudentDashboard user={user} profile={profile} onNavigate={setCurrentView} />
-              )}
-              {currentView === 'Internships' && <InternshipsView />}
-              {currentView === 'Certificates' && <CertificatesView />}
-              {currentView === 'Attendance' && <AttendanceView profile={profile} />}
-              {currentView === 'Mock Interviews' && <MockInterviewsView onNavigate={setCurrentView} />}
-              {currentView === 'Settings' && (
-                <SettingsView user={user} profile={profile} onEditProfile={() => setCurrentView('My Profile')} />
-              )}
-              {currentView === 'Opportunities' && (
-                <OpportunitiesView
-                  drives={drives}
-                  profile={profile}
-                  applications={applications}
-                  onOpenEligibility={(drive) => setSelectedDriveForEligibility(drive)}
+          <Suspense fallback={<div className="portal-empty" role="status">Loading page…</div>}>
+            <Routes>
+              <Route path="/" element={<Navigate to={homePath} replace />} />
+              <Route path="/login" element={<Navigate to={homePath} replace />} />
+              {routeDefinitions.map((route) => (
+                <Route
+                  key={route.path}
+                  path={route.path}
+                  element={
+                    <ProtectedRoute user={user} allowedRoles={[route.role]}>
+                      {renderView(route.view)}
+                    </ProtectedRoute>
+                  }
                 />
-              )}
-              {currentView === 'Applications' && (
-                <ApplicationsView
-                  applications={applications}
-                  onWithdraw={handleWithdrawApplication}
-                  onRefresh={refreshData}
-                />
-              )}
-              {currentView === 'Readiness & Prep' && (
-                <ReadinessView readiness={readiness} onRefresh={refreshData} />
-              )}
-              {currentView === 'My Profile' && (
-                <ProfileView
-                  user={user}
-                  profile={profile}
-                  onSaveProfile={handleSaveProfile}
-                  onUploadResume={handleUploadResume}
-                  onUploadCoverLetter={handleUploadCoverLetter}
-                />
-              )}
-            </>
-          )}
-
-          {/* Placement Officer Role Views */}
-          {user.role === 'placement_officer' && (
-            <>
-              {currentView === 'Overview' && (
-                <OfficerOverview
-                  analytics={analytics}
-                  departmentStats={departmentStats}
-                  drives={drives}
-                  applications={applications}
-                  onNavigate={setCurrentView}
-                  onExportCSV={handleExportCSV}
-                />
-              )}
-              {currentView === 'Placement Drives' && (
-                <DrivesManagement
-                  drives={drives}
-                  companies={companies}
-                  onCreateDrive={handleCreateDrive}
-                  onCreateCompany={handleCreateCompany}
-                  onPublishDrive={handlePublishDrive}
-                  onCloseDrive={handleCloseDrive}
-                  onDeleteDrive={handleDeleteDrive}
-                  onRefresh={refreshData}
-                />
-              )}
-              {currentView === 'Applicants' && (
-                <ApplicantsManagement
-                  applications={applications}
-                  drives={drives}
-                  onUpdateStatus={handleUpdateApplicationStatus}
-                  onBulkShortlist={handleBulkShortlist}
-                  onExportCSV={handleExportCSV}
-                />
-              )}
-              {currentView === 'Interview Rounds' && (
-                <RoundsManagement drives={drives} />
-              )}
-              {currentView === 'Attendance Sessions' && <AttendanceSessionsView />}
-              {currentView === 'Mock Interview Management' && <MockInterviewManagement />}
-              {currentView === 'Companies' && (
-                <CompaniesManagement
-                  companies={companies}
-                  onCreateCompany={handleCreateCompany}
-                  onDeleteCompany={handleDeleteCompany}
-                  onRefresh={refreshData}
-                />
-              )}
-              {currentView === 'Analytics' && (
-                <OfficerOverview
-                  analytics={analytics}
-                  departmentStats={departmentStats}
-                  drives={drives}
-                  applications={applications}
-                  onNavigate={setCurrentView}
-                  onExportCSV={handleExportCSV}
-                />
-              )}
-            </>
-          )}
-
-          {/* Recruiter Role Views */}
-          {user.role === 'recruiter' && (
-            <>
-              {currentView === 'Overview' && <OfficerOverview analytics={analytics} departmentStats={departmentStats} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
-              {currentView === 'Placement Drives' && <DrivesManagement drives={drives} companies={companies} onCreateDrive={handleCreateDrive} onPublishDrive={handlePublishDrive} onCloseDrive={handleCloseDrive} onDeleteDrive={handleDeleteDrive} onRefresh={refreshData} />}
-              {currentView === 'Applicants' && <ApplicantsManagement applications={applications} drives={drives} onUpdateStatus={handleUpdateApplicationStatus} onBulkShortlist={handleBulkShortlist} onExportCSV={handleExportCSV} />}
-              {currentView === 'Interview Rounds' && <RoundsManagement drives={drives} />}
-            </>
-          )}
-
-          {/* Faculty Mentor Role Views */}
-          {user.role === 'faculty_mentor' && (
-            <>
-              {currentView === 'Overview' && <OfficerOverview analytics={analytics} departmentStats={departmentStats} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
-              {currentView === 'Mock Interviews' && <MockInterviewManagement />}
-              {currentView === 'Mentees' && <OfficerOverview analytics={analytics} departmentStats={departmentStats} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
-              {currentView === 'Analytics' && <OfficerOverview analytics={analytics} departmentStats={departmentStats} drives={drives} applications={applications} onNavigate={setCurrentView} onExportCSV={handleExportCSV} />}
-            </>
-          )}
-
-          {/* Admin Role Views */}
-          {user.role === 'admin' && (
-            <>
-              {currentView === 'Overview' && (
-                <OfficerOverview
-                  analytics={analytics}
-                  departmentStats={departmentStats}
-                  drives={drives}
-                  applications={applications}
-                  onNavigate={setCurrentView}
-                  onExportCSV={handleExportCSV}
-                />
-              )}
-              {currentView === 'User Accounts' && (
-                <UserManagement
-                  users={usersList}
-                  onUpdateUserStatus={handleUpdateUserStatus}
-                  onVerifyStudent={handleVerifyStudentAcademic}
-                  onRefresh={refreshData}
-                />
-              )}
-              {currentView === 'Departments' && (
-                <DepartmentsManagement
-                  departments={departments}
-                  onCreateDepartment={handleCreateDepartment}
-                />
-              )}
-              {currentView === 'Audit Logs' && (
-                <AuditLogsView logs={auditLogs} />
-              )}
-              {currentView === 'Placement Drives' && (
-                <DrivesManagement
-                  drives={drives}
-                  companies={companies}
-                  onCreateDrive={handleCreateDrive}
-                  onCreateCompany={handleCreateCompany}
-                  onPublishDrive={handlePublishDrive}
-                  onCloseDrive={handleCloseDrive}
-                  onDeleteDrive={handleDeleteDrive}
-                  onRefresh={refreshData}
-                />
-              )}
-              {currentView === 'Attendance Sessions' && <AttendanceSessionsView />}
-              {currentView === 'Mock Interview Management' && <MockInterviewManagement />}
-              {currentView === 'Analytics' && (
-                <OfficerOverview
-                  analytics={analytics}
-                  departmentStats={departmentStats}
-                  drives={drives}
-                  applications={applications}
-                  onNavigate={setCurrentView}
-                  onExportCSV={handleExportCSV}
-                />
-              )}
-            </>
-          )}
+              ))}
+              <Route
+                path="/403"
+                element={
+                  <RouteStatusPage
+                    code="403"
+                    title="Access denied"
+                    description="Your account does not have permission to view this page."
+                    homePath={homePath}
+                  />
+                }
+              />
+              <Route
+                path="/500"
+                element={
+                  <RouteStatusPage
+                    code="500"
+                    title="Server error"
+                    description="The server could not complete your request. Please try again."
+                    homePath={homePath}
+                    retry={refreshData}
+                  />
+                }
+              />
+              <Route
+                path="*"
+                element={
+                  <RouteStatusPage
+                    code="404"
+                    title="Page not found"
+                    description="The page you requested does not exist or may have moved."
+                    homePath={homePath}
+                  />
+                }
+              />
+            </Routes>
+          </Suspense>
         </main>
       </div>
 
@@ -699,16 +786,9 @@ export default function App() {
       <NotificationDrawer
         isOpen={showNotifications}
         notifications={unreadNotifications}
-        onClose={() => setShowNotifications(false)}
-        onMarkAllRead={async () => {
-          await api.markAllNotificationsRead()
-          setUnreadNotifications([])
-          notify('All notifications marked as read', 'info')
-        }}
-        onMarkRead={async (id) => {
-          await api.markNotificationRead(id)
-          setUnreadNotifications((prev) => prev.filter((n) => (n._id || n.id) !== id))
-        }}
+        onClose={closeNotifications}
+        onMarkAllRead={handleMarkAllNotificationsRead}
+        onMarkRead={handleMarkNotificationRead}
       />
 
       {/* Dynamic Automated Server-Side Eligibility Modal */}
@@ -722,7 +802,7 @@ export default function App() {
       )}
 
       {/* Animated SaaS Toast Alert */}
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      <Toast toast={toast} onClose={closeToast} />
     </div>
   )
 }

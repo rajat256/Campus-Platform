@@ -1,7 +1,7 @@
 import React from 'react'
 import { CheckCircle2, AlertCircle, Info, XCircle, X } from 'lucide-react'
 
-export default function Toast({ toast, onClose }) {
+function Toast({ toast, onClose }) {
   if (!toast) return null
 
   const { message, type = 'success' } = typeof toast === 'string' ? { message: toast, type: 'success' } : toast
@@ -35,3 +35,5 @@ export default function Toast({ toast, onClose }) {
     </div>
   )
 }
+
+export default React.memo(Toast)

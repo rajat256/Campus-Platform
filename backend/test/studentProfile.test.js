@@ -1,0 +1,94 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { updateProfile } from '../src/controllers/studentController.js'
+import { store } from '../src/store.js'
+
+function createResponse() {
+  return {
+    statusCode: null,
+    body: null,
+    status(code) {
+      this.statusCode = code
+      return this
+    },
+    json(body) {
+      this.body = body
+      return this
+    }
+  }
+}
+
+test('student profile updates persist empty collections and department selection', async () => {
+  const previousUsers = store.users
+  const student = {
+    _id: 'student-profile-test',
+    role: 'student',
+    isAcademicVerified: false,
+    cgpa: 7.5,
+    department: { code: 'CSE' }
+  }
+  store.users = [student]
+
+  try {
+    const response = createResponse()
+    await updateProfile({
+      user: student,
+      body: {
+        skills: [],
+        programmingLanguages: [],
+        projects: [],
+        departmentCode: 'IT',
+        branch: 'Information Technology',
+        cgpa: 8.2
+      }
+    }, response, (error) => { throw error })
+
+    assert.equal(response.statusCode, 200)
+    assert.deepEqual(student.skills, [])
+    assert.deepEqual(student.programmingLanguages, [])
+    assert.deepEqual(student.projects, [])
+    assert.equal(student.department.code, 'IT')
+    assert.equal(student.branch, 'Information Technology')
+    assert.equal(student.cgpa, 8.2)
+  } finally {
+    store.users = previousUsers
+  }
+})
+
+test('verified academic records cannot be changed through the student profile update', async () => {
+  const previousUsers = store.users
+  const student = {
+    _id: 'verified-student-profile-test',
+    role: 'student',
+    isAcademicVerified: true,
+    cgpa: 7.5,
+    activeBacklogs: 0,
+    graduationBatch: 2027,
+    departmentCode: 'CSE',
+    branch: 'Computer Science & Engineering'
+  }
+  store.users = [student]
+
+  try {
+    const response = createResponse()
+    await updateProfile({
+      user: student,
+      body: {
+        cgpa: 9.5,
+        activeBacklogs: 2,
+        graduationBatch: 2028,
+        departmentCode: 'IT',
+        branch: 'Information Technology'
+      }
+    }, response, (error) => { throw error })
+
+    assert.equal(response.statusCode, 200)
+    assert.equal(student.cgpa, 7.5)
+    assert.equal(student.activeBacklogs, 0)
+    assert.equal(student.graduationBatch, 2027)
+    assert.equal(student.departmentCode, 'CSE')
+    assert.equal(student.branch, 'Computer Science & Engineering')
+  } finally {
+    store.users = previousUsers
+  }
+})
