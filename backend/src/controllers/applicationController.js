@@ -6,24 +6,28 @@ import { store } from '../store.js'
 import { notifyAndEmit } from '../services/notificationService.js'
 import { createAuditLog } from '../middleware/audit.js'
 import { generateCSV, sendCSVResponse } from '../utils/exportHelper.js'
-import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { AppError, parsePaginationParams, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { parseQueryValue } from '../utils/query.js'
 
 export async function getApplications(req, res, next) {
   try {
-    const { driveId, status, page = 1, limit = 10 } = req.query
+    const driveId = parseQueryValue(req.query.driveId, { field: 'driveId' })
+    const status = parseQueryValue(req.query.status, { field: 'status' })
+    const { page, limit, skip } = parsePaginationParams(req.query)
 
     if (!isDatabaseConnected()) {
       let filtered = store.applications
       if (driveId) filtered = filtered.filter((a) => (a.drive?._id || a.drive?.id || a.drive) === driveId)
       if (status) filtered = filtered.filter((a) => a.status === status)
-      return paginatedResponse(res, filtered, page, limit, filtered.length)
+      filtered.sort((left, right) => new Date(right.appliedAt || 0) - new Date(left.appliedAt || 0))
+      const total = filtered.length
+      return paginatedResponse(res, filtered.slice(skip, skip + limit), page, limit, total)
     }
 
     const filter = {}
     if (driveId) filter.drive = driveId
     if (status) filter.status = status
 
-    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
     const [applications, total] = await Promise.all([
       Application.find(filter)
         .populate('student', 'name email phone avatarUrl')
@@ -32,9 +36,10 @@ export async function getApplications(req, res, next) {
           select: 'title company deadline status employmentType ctc',
           populate: { path: 'company', select: 'name logo' }
         })
-        .sort({ appliedAt: -1 })
+        .sort({ appliedAt: -1, _id: -1 })
         .skip(skip)
-        .limit(parseInt(limit, 10)),
+        .limit(limit)
+        .lean(),
       Application.countDocuments(filter)
     ])
 

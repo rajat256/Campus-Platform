@@ -7,7 +7,8 @@ import { store, createId } from '../store.js'
 import { checkEligibility } from '../services/eligibilityEngine.js'
 import { createBulkNotifications } from '../services/notificationService.js'
 import { createAuditLog } from '../middleware/audit.js'
-import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { AppError, parsePaginationParams, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { escapeRegex, parseQueryValue, parseSearchTerm } from '../utils/query.js'
 
 function pickFields(value, fields) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
@@ -55,7 +56,11 @@ function sanitizeDriveUpdates(payload) {
 
 export async function getDrives(req, res, next) {
   try {
-    const { search, page = 1, limit = 10, status, companyId, employmentType } = req.query
+    const search = parseSearchTerm(req.query.search)
+    const { page, limit, skip } = parsePaginationParams(req.query)
+    const status = parseQueryValue(req.query.status, { field: 'status' })
+    const companyId = parseQueryValue(req.query.companyId, { field: 'companyId' })
+    const employmentType = parseQueryValue(req.query.employmentType, { field: 'employmentType' })
 
     if (!isDatabaseConnected()) {
       let filtered = store.drives.filter((drive) => !drive.archivedAt)
@@ -65,11 +70,14 @@ export async function getDrives(req, res, next) {
         filtered = filtered.filter((d) => d.status === status)
       }
       if (search) {
+        const searchTerm = search.toLowerCase()
         filtered = filtered.filter((d) =>
-          `${d.title} ${d.company?.name || ''}`.toLowerCase().includes(search.toLowerCase())
+          `${d.title} ${d.company?.name || ''}`.toLowerCase().includes(searchTerm)
         )
       }
-      return paginatedResponse(res, filtered, page, limit, filtered.length)
+      filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+      const total = filtered.length
+      return paginatedResponse(res, filtered.slice(skip, skip + limit), page, limit, total)
     }
 
     const filter = { archivedAt: null }
@@ -84,19 +92,19 @@ export async function getDrives(req, res, next) {
 
     if (search) {
       filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { jobLocation: { $regex: search, $options: 'i' } }
+        { title: { $regex: escapeRegex(search), $options: 'i' } },
+        { jobLocation: { $regex: escapeRegex(search), $options: 'i' } }
       ]
     }
 
-    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
     const [drives, total] = await Promise.all([
       PlacementDrive.find(filter)
         .populate('company', 'name logo industry website tier')
         .populate('eligibility.departments', 'name code')
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
-        .limit(parseInt(limit, 10)),
+        .limit(limit)
+        .lean(),
       PlacementDrive.countDocuments(filter)
     ])
 
@@ -109,7 +117,7 @@ export async function getDrives(req, res, next) {
     counts.forEach((c) => countMap.set(c._id.toString(), c.total))
 
     const enriched = drives.map((d) => ({
-      ...d.toObject(),
+      ...d,
       applicantsCount: countMap.get(d._id.toString()) || 0
     }))
 

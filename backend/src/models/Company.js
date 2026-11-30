@@ -7,7 +7,6 @@ const companySchema = new mongoose.Schema(
       required: true,
       unique: true,
       trim: true,
-      index: true,
     },
     description: {
       type: String,
@@ -20,7 +19,6 @@ const companySchema = new mongoose.Schema(
     industry: {
       type: String,
       trim: true,
-      index: true,
     },
     headquarters: {
       type: String,
@@ -81,6 +79,9 @@ const companySchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+companySchema.index({ isActive: 1, name: 1, _id: 1 });
+companySchema.index({ isActive: 1, industry: 1, name: 1, _id: 1 });
 
 const Company = mongoose.model('Company', companySchema);
 

@@ -19,6 +19,7 @@ const attendanceSessionSchema = new mongoose.Schema({
   codeHash: {
     type: String,
     required: true,
+    unique: true,
     select: false
   },
   createdBy: {
@@ -43,6 +44,8 @@ const attendanceSessionSchema = new mongoose.Schema({
   }]
 }, { timestamps: true })
 
-attendanceSessionSchema.index({ _id: 1, 'attendance.student': 1 })
+attendanceSessionSchema.index({ createdBy: 1, sessionDate: -1, _id: -1 })
+attendanceSessionSchema.index({ 'attendance.student': 1, sessionDate: -1 })
+attendanceSessionSchema.index({ closesAt: 1 })
 
 export default mongoose.model('AttendanceSession', attendanceSessionSchema)

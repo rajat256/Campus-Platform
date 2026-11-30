@@ -3,7 +3,12 @@ import AttendanceSession from '../models/AttendanceSession.js'
 import StudentProfile from '../models/StudentProfile.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store, createId } from '../store.js'
-import { AppError, successResponse } from '../utils/apiResponse.js'
+import {
+  AppError,
+  createPaginationMetadata,
+  parsePaginationParams,
+  successResponse
+} from '../utils/apiResponse.js'
 
 const hashCode = (code) => createHash('sha256').update(String(code).trim().toUpperCase()).digest('hex')
 
@@ -23,8 +28,9 @@ export async function listOpenSessions(req, res, next) {
   try {
     const now = new Date()
     const userId = req.user._id || req.user.id
+    const pagination = parsePaginationParams(req.query, { defaultLimit: 20 })
     if (!isDatabaseConnected()) {
-      const sessions = (store.attendanceSessions || [])
+      const allSessions = (store.attendanceSessions || [])
         .filter((session) => (
           req.user.role === 'student'
             ? new Date(session.closesAt) > now
@@ -35,17 +41,30 @@ export async function listOpenSessions(req, res, next) {
           title: session.title,
           sessionDate: session.sessionDate,
           closesAt: session.closesAt,
-          attendanceCount: session.attendance?.length || 0
+          attendanceCount: session.attendance?.length || 0,
+          hasAttended: req.user.role === 'student' && (session.attendance || []).some((record) =>
+            String(record.student?._id || record.student) === String(userId)
+          )
         }))
-      return successResponse(res, { sessions })
+        .sort((left, right) => new Date(right.sessionDate) - new Date(left.sessionDate))
+      const total = allSessions.length
+      return successResponse(res, {
+        sessions: allSessions.slice(pagination.skip, pagination.skip + pagination.limit),
+        pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
+      })
     }
 
     const filter = req.user.role === 'student' ? { closesAt: { $gt: now } } : {}
     if (req.user.role === 'placement_officer') filter.createdBy = userId
-    const sessions = await AttendanceSession.find(filter)
-      .select('title sessionDate closesAt attendance')
-      .sort({ sessionDate: -1 })
-      .lean()
+    const [sessions, total] = await Promise.all([
+      AttendanceSession.find(filter)
+        .select('title sessionDate closesAt attendance.student')
+        .sort({ sessionDate: -1, _id: -1 })
+        .skip(pagination.skip)
+        .limit(pagination.limit)
+        .lean(),
+      AttendanceSession.countDocuments(filter)
+    ])
     return successResponse(res, {
       sessions: sessions.map((session) => ({
         _id: session._id,
@@ -53,8 +72,12 @@ export async function listOpenSessions(req, res, next) {
         sessionDate: session.sessionDate,
         closesAt: session.closesAt,
         attendanceCount: session.attendance?.length || 0,
-        isOpen: session.closesAt > now
-      }))
+        isOpen: session.closesAt > now,
+        hasAttended: req.user.role === 'student' && (session.attendance || []).some((record) =>
+          String(record.student) === String(userId)
+        )
+      })),
+      pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
     })
   } catch (err) {
     next(err)
@@ -64,8 +87,9 @@ export async function listOpenSessions(req, res, next) {
 export async function listAttendanceHistory(req, res, next) {
   try {
     const userId = req.user._id || req.user.id
+    const pagination = parsePaginationParams(req.query, { defaultLimit: 20 })
     if (!isDatabaseConnected()) {
-      const history = (store.attendanceSessions || []).flatMap((session) =>
+      const allHistory = (store.attendanceSessions || []).flatMap((session) =>
         (session.attendance || [])
           .filter((record) => (record.student?._id || record.student) === userId)
           .map((record) => ({
@@ -74,22 +98,43 @@ export async function listAttendanceHistory(req, res, next) {
             markedAt: record.markedAt
           }))
       ).sort((a, b) => new Date(b.markedAt) - new Date(a.markedAt))
-      return successResponse(res, { history })
+      const total = allHistory.length
+      return successResponse(res, {
+        history: allHistory.slice(pagination.skip, pagination.skip + pagination.limit),
+        pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
+      })
     }
 
-    const sessions = await AttendanceSession.find({ 'attendance.student': userId })
-      .select('title sessionDate attendance')
-      .lean()
-    const history = sessions.flatMap((session) => {
-      const record = session.attendance.find((item) => String(item.student) === String(userId))
-      return record ? [{
-        _id: `${session._id}-${userId}`,
-        session: { _id: session._id, title: session.title, sessionDate: session.sessionDate },
-        markedAt: record.markedAt
-      }] : []
-    }).sort((a, b) => new Date(b.markedAt) - new Date(a.markedAt))
+    const filter = { 'attendance.student': userId }
+    const [history, total] = await Promise.all([
+      AttendanceSession.aggregate([
+        { $match: filter },
+        { $unwind: '$attendance' },
+        { $match: { 'attendance.student': userId } },
+        { $sort: { 'attendance.markedAt': -1, _id: -1 } },
+        { $skip: pagination.skip },
+        { $limit: pagination.limit },
+        {
+          $project: {
+            _id: {
+              $concat: [
+                { $toString: '$_id' },
+                '-',
+                { $toString: '$attendance.student' }
+              ]
+            },
+            session: { _id: '$_id', title: '$title', sessionDate: '$sessionDate' },
+            markedAt: '$attendance.markedAt'
+          }
+        }
+      ]),
+      AttendanceSession.countDocuments(filter)
+    ])
 
-    return successResponse(res, { history })
+    return successResponse(res, {
+      history,
+      pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
+    })
   } catch (err) {
     next(err)
   }

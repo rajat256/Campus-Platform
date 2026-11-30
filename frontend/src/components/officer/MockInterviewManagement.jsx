@@ -5,12 +5,15 @@ import { api } from '../../lib/api.js'
 export default function MockInterviewManagement() {
   const [students, setStudents] = useState([])
   const [interviews, setInterviews] = useState([])
+  const [studentsPagination, setStudentsPagination] = useState(null)
+  const [interviewsPagination, setInterviewsPagination] = useState(null)
   const [studentId, setStudentId] = useState('')
   const [title, setTitle] = useState('')
   const [scheduledAt, setScheduledAt] = useState('')
   const [reviews, setReviews] = useState({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [loadingMore, setLoadingMore] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -22,6 +25,8 @@ export default function MockInterviewManagement() {
       ])
       setStudents(studentsResponse.data?.students || studentsResponse.students || [])
       setInterviews(interviewsResponse.data?.interviews || interviewsResponse.interviews || [])
+      setStudentsPagination(studentsResponse.data?.pagination || studentsResponse.pagination || null)
+      setInterviewsPagination(interviewsResponse.data?.pagination || interviewsResponse.pagination || null)
     } catch (requestError) {
       setError(requestError.message || 'Could not load mock interviews.')
     } finally {
@@ -31,6 +36,30 @@ export default function MockInterviewManagement() {
 
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { loadData() }, [])
+
+  const loadMore = async (target) => {
+    const pagination = target === 'students' ? studentsPagination : interviewsPagination
+    if (!pagination?.hasNextPage || loadingMore) return
+    setLoadingMore(target)
+    setError('')
+    try {
+      if (target === 'students') {
+        const response = await api.getMockInterviewStudents({ page: pagination.page + 1, limit: pagination.limit })
+        const data = response.data || response
+        setStudents((items) => [...items, ...(data.students || [])])
+        setStudentsPagination(data.pagination || pagination)
+      } else {
+        const response = await api.getManagedMockInterviews({ page: pagination.page + 1, limit: pagination.limit })
+        const data = response.data || response
+        setInterviews((items) => [...items, ...(data.interviews || [])])
+        setInterviewsPagination(data.pagination || pagination)
+      }
+    } catch (requestError) {
+      setError(requestError.message || 'Could not load more records.')
+    } finally {
+      setLoadingMore('')
+    }
+  }
 
   const schedule = async (event) => {
     event.preventDefault()
@@ -87,6 +116,11 @@ export default function MockInterviewManagement() {
               {students.map((student) => <option key={student._id} value={student._id}>{student.name} — {student.email}</option>)}
             </select>
           </label>
+          {studentsPagination?.hasNextPage && (
+            <button type="button" className="portal-secondary" onClick={() => loadMore('students')} disabled={Boolean(loadingMore)}>
+              {loadingMore === 'students' ? 'Loading…' : 'Load more students'}
+            </button>
+          )}
           <label>Interview title<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Mock-1 Technical Interview" /></label>
           <label>Date and time<input required type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></label>
           <button className="portal-primary" disabled={saving}><Plus size={16} />{saving ? 'Scheduling…' : 'Schedule interview'}</button>
@@ -111,6 +145,11 @@ export default function MockInterviewManagement() {
                   {interview.score !== null && interview.score !== undefined && <span className="managed-review-score"><CalendarDays size={13} /> Score: {interview.score}/100</span>}
                 </article>
               ))}
+              {interviewsPagination?.hasNextPage && (
+                <button className="portal-secondary" onClick={() => loadMore('interviews')} disabled={Boolean(loadingMore)}>
+                  {loadingMore === 'interviews' ? 'Loading…' : 'Load more interviews'}
+                </button>
+              )}
             </div>
           )}
         </div>

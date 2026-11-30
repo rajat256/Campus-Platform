@@ -4,15 +4,36 @@ import { api } from '../../lib/api.js'
 
 export default function MockInterviewsView({ onNavigate }) {
   const [interviews, setInterviews] = useState([])
+  const [pagination, setPagination] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     api.getMockInterviews()
-      .then((response) => setInterviews(response.data?.interviews || response.interviews || []))
+      .then((response) => {
+        setInterviews(response.data?.interviews || response.interviews || [])
+        setPagination(response.data?.pagination || response.pagination || null)
+      })
       .catch((requestError) => setError(requestError.message || 'Could not load interview history.'))
       .finally(() => setLoading(false))
   }, [])
+
+  const loadMore = async () => {
+    if (!pagination?.hasNextPage || loadingMore) return
+    setLoadingMore(true)
+    setError('')
+    try {
+      const response = await api.getMockInterviews({ page: pagination.page + 1, limit: pagination.limit })
+      const data = response.data || response
+      setInterviews((items) => [...items, ...(data.interviews || [])])
+      setPagination(data.pagination || pagination)
+    } catch (requestError) {
+      setError(requestError.message || 'Could not load more interview history.')
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   return (
     <section className="portal-page">
@@ -49,6 +70,11 @@ export default function MockInterviewsView({ onNavigate }) {
             </article>
           ))}
         </div>
+      )}
+      {!loading && pagination?.hasNextPage && (
+        <button className="portal-secondary interview-prep-link" onClick={loadMore} disabled={loadingMore}>
+          {loadingMore ? 'Loading…' : 'Load more interviews'}
+        </button>
       )}
       {!loading && interviews.length > 0 && (
         <button className="portal-secondary interview-prep-link" onClick={() => onNavigate('Readiness & Prep')}>

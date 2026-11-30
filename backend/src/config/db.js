@@ -1,35 +1,42 @@
 import mongoose from 'mongoose'
 
-let isConnected = false
+mongoose.connection.on('error', (error) => {
+  console.error(JSON.stringify({
+    event: 'database_connection_error',
+    errorName: error.name || 'Error',
+    code: error.code || 'UNKNOWN'
+  }))
+})
+
+mongoose.connection.on('disconnected', () => {
+  console.warn(JSON.stringify({ event: 'database_disconnected' }))
+})
 
 export async function connectDatabase() {
-  const uri = process.env.MONGODB_URI
+  const uri = process.env.MONGODB_URI?.trim()
 
   if (!uri) {
-    console.warn('⚠️  MONGODB_URI environment variable is not configured.')
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('Production requires MONGODB_URI.')
+    }
+    console.warn('MongoDB is not configured; using the development in-memory store.')
     return false
   }
 
   try {
     const conn = await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 4000
+      serverSelectionTimeoutMS: 4000,
+      autoIndex: process.env.NODE_ENV !== 'production'
     })
-    isConnected = true
-    console.log(`✅ MongoDB connected: ${conn.connection.host}`)
-
-    mongoose.connection.on('error', (err) => {
-      console.error('MongoDB connection error:', err.message)
-    })
-
-    mongoose.connection.on('disconnected', () => {
-      console.warn('MongoDB disconnected')
-      isConnected = false
-    })
-
+    console.info(JSON.stringify({ event: 'database_connected', database: conn.connection.name }))
     return true
-  } catch (err) {
-    console.warn(`MongoDB connection failed (${err.name || 'unknown error'}). Check MONGODB_URI and network access.`)
-    return false
+  } catch (error) {
+    console.error(JSON.stringify({
+      event: 'database_connection_failed',
+      errorName: error.name || 'Error',
+      code: error.code || 'UNKNOWN'
+    }))
+    throw new Error('Database connection could not be established.')
   }
 }
 
@@ -37,11 +44,18 @@ export async function disconnectDatabase() {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect()
   }
-  isConnected = false
 }
 
 export function isDatabaseConnected() {
-  return isConnected && mongoose.connection.readyState === 1
+  if (mongoose.connection.readyState === 1) return true
+
+  if (!process.env.MONGODB_URI?.trim() && process.env.NODE_ENV !== 'production') {
+    return false
+  }
+
+  const error = new Error('Database temporarily unavailable.')
+  error.statusCode = 503
+  throw error
 }
 
 export default { connectDatabase, disconnectDatabase, isDatabaseConnected }

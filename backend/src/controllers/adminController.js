@@ -6,7 +6,8 @@ import AuditLog from '../models/AuditLog.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store, createId } from '../store.js'
 import { getAdminDashboardStats } from '../services/analyticsService.js'
-import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { AppError, parsePaginationParams, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { escapeRegex, parseQueryValue, parseSearchTerm } from '../utils/query.js'
 
 export async function getDashboard(_req, res, next) {
   try {
@@ -34,7 +35,9 @@ export async function getDashboard(_req, res, next) {
 
 export async function getUsers(req, res, next) {
   try {
-    const { role, search, page = 1, limit = 10 } = req.query
+    const role = parseQueryValue(req.query.role, { field: 'role' })
+    const search = parseSearchTerm(req.query.search)
+    const { page, limit, skip } = parsePaginationParams(req.query)
 
     if (!isDatabaseConnected()) {
       let filtered = store.users.map((u) => {
@@ -51,21 +54,27 @@ export async function getUsers(req, res, next) {
       })
       if (role) filtered = filtered.filter((u) => u.role === role)
       if (search) filtered = filtered.filter((u) => u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase()))
-      return paginatedResponse(res, filtered, page, limit, filtered.length)
+      filtered.sort((left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0))
+      const total = filtered.length
+      return paginatedResponse(res, filtered.slice(skip, skip + limit), page, limit, total)
     }
 
     const filter = {}
     if (role) filter.role = role
     if (search) {
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } }
+        { name: { $regex: escapeRegex(search), $options: 'i' } },
+        { email: { $regex: escapeRegex(search), $options: 'i' } }
       ]
     }
 
-    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
     const [users, total] = await Promise.all([
-      User.find(filter).select('-passwordHash').sort({ createdAt: -1 }).skip(skip).limit(parseInt(limit, 10)),
+      User.find(filter)
+        .select('-passwordHash')
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
       User.countDocuments(filter)
     ])
 
@@ -73,10 +82,11 @@ export async function getUsers(req, res, next) {
     const profiles = studentIds.length
       ? await StudentProfile.find({ user: { $in: studentIds } })
         .select('user cgpa activeBacklogs historicalBacklogs isAcademicVerified verifiedAt')
+        .lean()
       : []
     const profileByUserId = new Map(profiles.map((profile) => [profile.user.toString(), profile]))
     const usersWithProfiles = users.map((user) => ({
-      ...user.toObject(),
+      ...user,
       profile: profileByUserId.get(user._id.toString()) || null
     }))
 

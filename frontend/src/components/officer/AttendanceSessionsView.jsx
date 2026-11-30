@@ -16,6 +16,7 @@ function addMinutesToLocalDateTime(value, minutes) {
 
 export default function AttendanceSessionsView() {
   const [sessions, setSessions] = useState([])
+  const [pagination, setPagination] = useState(null)
   const [title, setTitle] = useState('')
   const [sessionDate, setSessionDate] = useState(() => localDateTime(new Date()))
   const [expiryMinutes, setExpiryMinutes] = useState(60)
@@ -23,6 +24,7 @@ export default function AttendanceSessionsView() {
   const [createdExpiresAt, setCreatedExpiresAt] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const closesAt = addMinutesToLocalDateTime(sessionDate, expiryMinutes)
 
@@ -30,6 +32,7 @@ export default function AttendanceSessionsView() {
     try {
       const response = await api.getAttendanceSessions()
       setSessions(response.data?.sessions || response.sessions || [])
+      setPagination(response.data?.pagination || response.pagination || null)
     } catch (requestError) {
       setError(requestError.message || 'Could not load attendance sessions.')
     } finally {
@@ -39,6 +42,22 @@ export default function AttendanceSessionsView() {
 
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { loadSessions() }, [])
+
+  const loadMore = async () => {
+    if (!pagination?.hasNextPage || loadingMore) return
+    setLoadingMore(true)
+    setError('')
+    try {
+      const response = await api.getAttendanceSessions({ page: pagination.page + 1, limit: pagination.limit })
+      const data = response.data || response
+      setSessions((items) => [...items, ...(data.sessions || [])])
+      setPagination(data.pagination || pagination)
+    } catch (requestError) {
+      setError(requestError.message || 'Could not load more sessions.')
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   const createSession = async (event) => {
     event.preventDefault()
@@ -117,6 +136,11 @@ export default function AttendanceSessionsView() {
                   <span className={session.isOpen === false ? 'portal-status-neutral' : 'portal-status-pill'}>{session.isOpen === false ? 'Closed' : 'Open'}</span>
                 </article>
               ))}
+              {pagination?.hasNextPage && (
+                <button className="portal-secondary" onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? 'Loading…' : 'Load more sessions'}
+                </button>
+              )}
             </div>
           )}
         </div>

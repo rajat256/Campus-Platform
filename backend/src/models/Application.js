@@ -6,13 +6,11 @@ const applicationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      index: true,
     },
     drive: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'PlacementDrive',
       required: true,
-      index: true,
     },
     profileSnapshot: {
       cgpa: Number,
@@ -49,7 +47,6 @@ const applicationSchema = new mongoose.Schema(
         'withdrawn',
       ],
       default: 'applied',
-      index: true,
     },
     currentRoundNumber: {
       type: Number,
@@ -77,7 +74,6 @@ const applicationSchema = new mongoose.Schema(
     appliedAt: {
       type: Date,
       default: Date.now,
-      index: true,
     },
   },
   {
@@ -86,7 +82,11 @@ const applicationSchema = new mongoose.Schema(
 );
 
 applicationSchema.index({ student: 1, drive: 1 }, { unique: true });
-applicationSchema.index({ drive: 1, status: 1 });
+applicationSchema.index({ appliedAt: -1, _id: -1 });
+applicationSchema.index({ student: 1, appliedAt: -1, _id: -1 });
+applicationSchema.index({ drive: 1, appliedAt: -1, _id: -1 });
+applicationSchema.index({ drive: 1, status: 1, appliedAt: -1, _id: -1 });
+applicationSchema.index({ status: 1, appliedAt: -1, _id: -1 });
 
 const Application = mongoose.model('Application', applicationSchema);
 

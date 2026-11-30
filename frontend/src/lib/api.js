@@ -69,10 +69,10 @@ export const api = {
   createCertificate: (payload) => client.post('/students/certificates', payload),
   updateCertificate: (id, payload) => client.put(`/students/certificates/${id}`, payload),
   deleteCertificate: (id) => client.delete(`/students/certificates/${id}`),
-  getMockInterviews: () => client.get('/students/mock-interviews'),
-  getAttendanceSessions: () => client.get('/attendance/sessions'),
+  getMockInterviews: (params = {}) => client.get('/students/mock-interviews', { params }),
+  getAttendanceSessions: (params = {}) => client.get('/attendance/sessions', { params }),
   createAttendanceSession: (payload) => client.post('/attendance/sessions', payload),
-  getAttendanceHistory: () => client.get('/attendance/history'),
+  getAttendanceHistory: (params = {}) => client.get('/attendance/history', { params }),
   checkInAttendance: (payload) => client.post('/attendance/check-in', payload),
 
   // Companies
@@ -142,8 +142,8 @@ export const api = {
   enableMfa: (code) => client.post('/account/mfa/enable', { code }),
   disableMfa: (payload) => client.post('/account/mfa/disable', payload),
   createMockInterview: (payload) => client.post('/mock-interviews', payload),
-  getManagedMockInterviews: () => client.get('/mock-interviews'),
-  getMockInterviewStudents: () => client.get('/mock-interviews/students'),
+  getManagedMockInterviews: (params = {}) => client.get('/mock-interviews', { params }),
+  getMockInterviewStudents: (params = {}) => client.get('/mock-interviews/students', { params }),
   updateMockInterview: (id, payload) => client.patch(`/mock-interviews/${id}`, payload),
 
   // Compatibility aliases

@@ -5,7 +5,6 @@ const interviewRoundSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'PlacementDrive',
     required: true,
-    index: true,
   },
   roundNumber: {
     type: Number,

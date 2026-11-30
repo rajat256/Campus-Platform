@@ -5,7 +5,6 @@ const mockInterviewSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: true,
-    index: true
   },
   title: {
     type: String,
@@ -41,6 +40,7 @@ const mockInterviewSchema = new mongoose.Schema({
   }
 }, { timestamps: true })
 
-mockInterviewSchema.index({ student: 1, scheduledAt: -1 })
+mockInterviewSchema.index({ student: 1, scheduledAt: -1, _id: -1 })
+mockInterviewSchema.index({ scheduledAt: -1, _id: -1 })
 
 export default mongoose.model('MockInterview', mockInterviewSchema)

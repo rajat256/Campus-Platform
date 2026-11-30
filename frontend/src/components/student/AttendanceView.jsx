@@ -6,10 +6,13 @@ export default function AttendanceView({ profile }) {
   const [tab, setTab] = useState('mark')
   const [sessions, setSessions] = useState([])
   const [history, setHistory] = useState([])
+  const [sessionsPagination, setSessionsPagination] = useState(null)
+  const [historyPagination, setHistoryPagination] = useState(null)
   const [sessionCode, setSessionCode] = useState('')
   const [uniqueNumber, setUniqueNumber] = useState(profile?.rollNumber || '')
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [loadingMore, setLoadingMore] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -21,6 +24,8 @@ export default function AttendanceView({ profile }) {
       ])
       setSessions(sessionsResponse.data?.sessions || sessionsResponse.sessions || [])
       setHistory(historyResponse.data?.history || historyResponse.history || [])
+      setSessionsPagination(sessionsResponse.data?.pagination || sessionsResponse.pagination || null)
+      setHistoryPagination(historyResponse.data?.pagination || historyResponse.pagination || null)
     } catch (requestError) {
       setError(requestError.message || 'Could not load attendance.')
     } finally {
@@ -30,6 +35,30 @@ export default function AttendanceView({ profile }) {
 
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { loadAttendance() }, [])
+
+  const loadMore = async (target) => {
+    const pagination = target === 'sessions' ? sessionsPagination : historyPagination
+    if (!pagination?.hasNextPage || loadingMore) return
+    setLoadingMore(target)
+    setError('')
+    try {
+      if (target === 'sessions') {
+        const response = await api.getAttendanceSessions({ page: pagination.page + 1, limit: pagination.limit })
+        const data = response.data || response
+        setSessions((items) => [...items, ...(data.sessions || [])])
+        setSessionsPagination(data.pagination || pagination)
+      } else {
+        const response = await api.getAttendanceHistory({ page: pagination.page + 1, limit: pagination.limit })
+        const data = response.data || response
+        setHistory((items) => [...items, ...(data.history || [])])
+        setHistoryPagination(data.pagination || pagination)
+      }
+    } catch (requestError) {
+      setError(requestError.message || 'Could not load more attendance records.')
+    } finally {
+      setLoadingMore('')
+    }
+  }
   const submitAttendance = async (event) => {
     event.preventDefault()
     setSubmitting(true)
@@ -76,11 +105,16 @@ export default function AttendanceView({ profile }) {
               {sessions.map((session) => (
                 <div className="attendance-session-row" key={session._id}>
                   <div><strong>{session.title}</strong><span>{new Date(session.sessionDate).toLocaleString()}</span></div>
-                  <span className={historyIds.has(session._id) ? 'portal-status-pill' : 'portal-status-neutral'}>
-                    {historyIds.has(session._id) ? 'Present' : `Closes ${new Date(session.closesAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+                  <span className={session.hasAttended || historyIds.has(session._id) ? 'portal-status-pill' : 'portal-status-neutral'}>
+                    {session.hasAttended || historyIds.has(session._id) ? 'Present' : `Closes ${new Date(session.closesAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
                   </span>
                 </div>
               ))}
+              {sessionsPagination?.hasNextPage && (
+                <button className="portal-secondary" onClick={() => loadMore('sessions')} disabled={Boolean(loadingMore)}>
+                  {loadingMore === 'sessions' ? 'Loading…' : 'Load more sessions'}
+                </button>
+              )}
             </div>
           )}
           <form className="attendance-form" onSubmit={submitAttendance}>
@@ -104,6 +138,11 @@ export default function AttendanceView({ profile }) {
               <span className="portal-status-pill"><CheckCircle2 size={14} /> Present</span>
             </article>
           ))}
+          {historyPagination?.hasNextPage && (
+            <button className="portal-secondary" onClick={() => loadMore('history')} disabled={Boolean(loadingMore)}>
+              {loadingMore === 'history' ? 'Loading…' : 'Load more history'}
+            </button>
+          )}
         </div>
       )}
     </section>

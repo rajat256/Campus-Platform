@@ -3,7 +3,12 @@ import MockInterview from '../models/MockInterview.js'
 import User from '../models/User.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store, createId } from '../store.js'
-import { AppError, successResponse } from '../utils/apiResponse.js'
+import {
+  AppError,
+  createPaginationMetadata,
+  parsePaginationParams,
+  successResponse
+} from '../utils/apiResponse.js'
 
 function getStoredStudent(userId) {
   return store.users.find((user) => (user._id || user.id) === userId)
@@ -242,15 +247,31 @@ export async function deleteCertificate(req, res, next) {
 export async function listMockInterviews(req, res, next) {
   try {
     const userId = req.user._id || req.user.id
+    const pagination = parsePaginationParams(req.query, { defaultLimit: 20 })
     if (!isDatabaseConnected()) {
-      const interviews = (store.mockInterviews || [])
+      const allInterviews = (store.mockInterviews || [])
         .filter((item) => (item.student?._id || item.student) === userId)
         .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt))
-      return successResponse(res, { interviews })
+      const total = allInterviews.length
+      return successResponse(res, {
+        interviews: allInterviews.slice(pagination.skip, pagination.skip + pagination.limit),
+        pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
+      })
     }
 
-    const interviews = await MockInterview.find({ student: userId }).sort({ scheduledAt: -1 })
-    return successResponse(res, { interviews })
+    const filter = { student: userId }
+    const [interviews, total] = await Promise.all([
+      MockInterview.find(filter)
+        .sort({ scheduledAt: -1, _id: -1 })
+        .skip(pagination.skip)
+        .limit(pagination.limit)
+        .lean(),
+      MockInterview.countDocuments(filter)
+    ])
+    return successResponse(res, {
+      interviews,
+      pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
+    })
   } catch (err) {
     next(err)
   }
@@ -295,20 +316,35 @@ export async function createMockInterview(req, res, next) {
   }
 }
 
-export async function listMockInterviewStudents(_req, res, next) {
+export async function listMockInterviewStudents(req, res, next) {
   try {
+    const pagination = parsePaginationParams(req.query, { defaultLimit: 50 })
     if (!isDatabaseConnected()) {
-      const students = store.users
+      const allStudents = store.users
         .filter((user) => user.role === 'student' && user.isActive !== false)
         .map((user) => ({ _id: user._id || user.id, name: user.name, email: user.email }))
-      return successResponse(res, { students })
+        .sort((left, right) => left.name.localeCompare(right.name))
+      const total = allStudents.length
+      return successResponse(res, {
+        students: allStudents.slice(pagination.skip, pagination.skip + pagination.limit),
+        pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
+      })
     }
 
-    const students = await User.find({ role: 'student', isActive: true })
-      .select('name email')
-      .sort({ name: 1 })
-      .lean()
-    return successResponse(res, { students })
+    const filter = { role: 'student', isActive: true }
+    const [students, total] = await Promise.all([
+      User.find(filter)
+        .select('name email')
+        .sort({ name: 1, _id: 1 })
+        .skip(pagination.skip)
+        .limit(pagination.limit)
+        .lean(),
+      User.countDocuments(filter)
+    ])
+    return successResponse(res, {
+      students,
+      pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
+    })
   } catch (err) {
     next(err)
   }
@@ -316,20 +352,34 @@ export async function listMockInterviewStudents(_req, res, next) {
 
 export async function listManagedMockInterviews(req, res, next) {
   try {
+    const pagination = parsePaginationParams(req.query, { defaultLimit: 20 })
     if (!isDatabaseConnected()) {
-      const interviews = (store.mockInterviews || [])
+      const allInterviews = (store.mockInterviews || [])
         .map((interview) => ({
           ...interview,
           student: store.users.find((user) => (user._id || user.id) === (interview.student?._id || interview.student))
         }))
         .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt))
-      return successResponse(res, { interviews })
+      const total = allInterviews.length
+      return successResponse(res, {
+        interviews: allInterviews.slice(pagination.skip, pagination.skip + pagination.limit),
+        pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
+      })
     }
 
-    const interviews = await MockInterview.find()
-      .populate('student', 'name email')
-      .sort({ scheduledAt: -1 })
-    return successResponse(res, { interviews })
+    const [interviews, total] = await Promise.all([
+      MockInterview.find()
+        .populate('student', 'name email')
+        .sort({ scheduledAt: -1, _id: -1 })
+        .skip(pagination.skip)
+        .limit(pagination.limit)
+        .lean(),
+      MockInterview.countDocuments()
+    ])
+    return successResponse(res, {
+      interviews,
+      pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
+    })
   } catch (err) {
     next(err)
   }

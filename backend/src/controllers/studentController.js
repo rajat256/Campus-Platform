@@ -9,7 +9,8 @@ import { store, createId } from '../store.js'
 import { checkEligibility } from '../services/eligibilityEngine.js'
 import { calculateOpportunityMatch } from '../services/recommendationService.js'
 import { notifyAndEmit } from '../services/notificationService.js'
-import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { AppError, parsePaginationParams, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { escapeRegex, parseQueryValue, parseSearchTerm } from '../utils/query.js'
 
 export async function getProfile(req, res, next) {
   try {
@@ -270,7 +271,10 @@ export async function getDashboard(req, res, next) {
 
 export async function getOpportunities(req, res, next) {
   try {
-    const { search, page = 1, limit = 10, type, departmentId } = req.query
+    const search = parseSearchTerm(req.query.search)
+    const { page, limit, skip } = parsePaginationParams(req.query)
+    const type = parseQueryValue(req.query.type, { field: 'type' })
+    const departmentId = parseQueryValue(req.query.departmentId, { field: 'departmentId' })
 
     if (!isDatabaseConnected()) {
       const student = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
@@ -293,7 +297,8 @@ export async function getOpportunities(req, res, next) {
         }
       })
       enriched.sort((a, b) => (b.recommendation?.score || 0) - (a.recommendation?.score || 0))
-      return paginatedResponse(res, enriched, page, limit, enriched.length)
+      const total = enriched.length
+      return paginatedResponse(res, enriched.slice(skip, skip + limit), page, limit, total)
     }
 
     const profile = await StudentProfile.findOne({ user: req.user._id }).populate('department')
@@ -304,28 +309,31 @@ export async function getOpportunities(req, res, next) {
 
     if (search) {
       filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { 'eligibility.requiredSkills': { $regex: search, $options: 'i' } }
+        { title: { $regex: escapeRegex(search), $options: 'i' } },
+        { 'eligibility.requiredSkills': { $regex: escapeRegex(search), $options: 'i' } }
       ]
     }
 
-    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
     const [drives, total] = await Promise.all([
       PlacementDrive.find(filter)
         .populate('company', 'name logo industry website tier')
         .populate('eligibility.departments', 'name code')
-        .sort({ deadline: 1 })
+        .sort({ deadline: 1, _id: 1 })
         .skip(skip)
-        .limit(parseInt(limit, 10)),
+        .limit(limit)
+        .lean(),
       PlacementDrive.countDocuments(filter)
     ])
 
-    const studentApps = await Application.find({ student: req.user._id }).select('drive status appliedAt')
+    const studentApps = await Application.find({
+      student: req.user._id,
+      drive: { $in: drives.map((drive) => drive._id) }
+    }).select('drive status appliedAt').lean()
     const appMap = new Map()
     studentApps.forEach((a) => appMap.set(a.drive.toString(), a))
 
     const enrichedDrives = drives.map((drive) => {
-      const driveObj = drive.toObject()
+      const driveObj = drive
       const { isEligible, reasons } = checkEligibility(profile, drive)
       const recommendation = calculateOpportunityMatch(profile, drive)
       const application = appMap.get(drive._id.toString()) || null
@@ -381,24 +389,26 @@ export async function checkDriveEligibility(req, res, next) {
 
 export async function getApplications(req, res, next) {
   try {
-    const { page = 1, limit = 10 } = req.query
+    const { page, limit, skip } = parsePaginationParams(req.query)
 
     if (!isDatabaseConnected()) {
       const myApps = store.applications.filter((a) => (a.student?._id || a.student?.id || a.student) === (req.user._id || req.user.id))
-      return paginatedResponse(res, myApps, page, limit, myApps.length)
+      myApps.sort((left, right) => new Date(right.appliedAt || 0) - new Date(left.appliedAt || 0))
+      const total = myApps.length
+      return paginatedResponse(res, myApps.slice(skip, skip + limit), page, limit, total)
     }
 
     const filter = { student: req.user._id }
-    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
     const [applications, total] = await Promise.all([
       Application.find(filter)
         .populate({
           path: 'drive',
           populate: { path: 'company', select: 'name logo industry tier' }
         })
-        .sort({ appliedAt: -1 })
+        .sort({ appliedAt: -1, _id: -1 })
         .skip(skip)
-        .limit(parseInt(limit, 10)),
+        .limit(limit)
+        .lean(),
       Application.countDocuments(filter)
     ])
 

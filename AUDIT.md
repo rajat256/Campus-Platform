@@ -6,7 +6,7 @@ CampusConnect is an enterprise-grade Smart Campus Placement & Opportunity Manage
 The application features a complete **Layered MVC + Service Architecture**:
 - **Presentation Layer**: React (Vite) with responsive SaaS-style visual system, role-tailored dashboards (Student, Placement Officer, Admin), real-time notifications via Socket.IO client, and state management via Zustand.
 - **API & Application Layer**: Modular Express 5 application with dedicated route modules, controllers, pure business logic services, Multer file handling, Helmet security headers, cookie parser, and JWT role-based authorization middleware.
-- **Data & Persistence Layer**: 12 normalized Mongoose models with strict type validation, unique compound constraints, compound and text indexes, and timestamped audit logs.
+- **Data & Persistence Layer**: 14 Mongoose models with field validation, required/default values, uniqueness constraints, query-focused indexes, and timestamped audit logs.
 - **Background Automation**: Hourly node-cron deadline reminder job dispatching automated 72h / 24h deadline alerts and auto-closing expired drives.
 
 ---

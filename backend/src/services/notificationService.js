@@ -3,6 +3,7 @@ import User from '../models/User.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store } from '../store.js'
 import nodemailer from 'nodemailer'
+import { createPaginationMetadata, parsePaginationParams } from '../utils/response.js'
 
 async function sendEmailNotification(recipientId, title, message) {
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return
@@ -79,13 +80,21 @@ export async function getUserNotifications(userId, { page = 1, limit = 20, unrea
   const query = { recipient: userId }
   if (unreadOnly) query.isRead = false
 
-  const skip = (Math.max(1, page) - 1) * limit
+  const pagination = parsePaginationParams({ page, limit }, { defaultLimit: 20 })
   const [notifications, total] = await Promise.all([
-    Notification.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Notification.find(query)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(pagination.skip)
+      .limit(pagination.limit)
+      .lean(),
     Notification.countDocuments(query)
   ])
 
-  return { notifications, total }
+  return {
+    notifications,
+    total,
+    pagination: createPaginationMetadata(pagination.page, pagination.limit, total)
+  }
 }
 
 export async function markAsRead(notificationId, userId) {

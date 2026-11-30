@@ -25,7 +25,6 @@ const preparationResourceSchema = new mongoose.Schema(
         'hr',
         'system_design',
       ],
-      index: true,
     },
     topic: {
       type: String,
@@ -68,6 +67,8 @@ const preparationResourceSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+preparationResourceSchema.index({ isActive: 1, category: 1, title: 1, _id: 1 });
 
 const PreparationResource = mongoose.model('PreparationResource', preparationResourceSchema);
 

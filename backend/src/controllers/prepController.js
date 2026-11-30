@@ -2,24 +2,30 @@ import PreparationResource from '../models/PreparationResource.js'
 import PreparationProgress from '../models/PreparationProgress.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store, createId } from '../store.js'
-import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { AppError, parsePaginationParams, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { parseQueryValue } from '../utils/query.js'
 
 export async function getResources(req, res, next) {
   try {
-    const { category, page = 1, limit = 20 } = req.query
+    const category = parseQueryValue(req.query.category, { field: 'category' })
+    const { page, limit, skip } = parsePaginationParams(req.query, { defaultLimit: 20 })
 
     if (!isDatabaseConnected()) {
       let filtered = store.prepResources
       if (category) filtered = filtered.filter((r) => r.category === category)
-      return paginatedResponse(res, filtered, page, limit, filtered.length)
+      filtered.sort((left, right) => (
+        String(left.category || '').localeCompare(String(right.category || '')) ||
+        String(left.title || '').localeCompare(String(right.title || ''))
+      ))
+      const total = filtered.length
+      return paginatedResponse(res, filtered.slice(skip, skip + limit), page, limit, total)
     }
 
     const filter = { isActive: true }
     if (category) filter.category = category
 
-    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
     const [resources, total] = await Promise.all([
-      PreparationResource.find(filter).skip(skip).limit(parseInt(limit, 10)),
+      PreparationResource.find(filter).sort({ category: 1, title: 1, _id: 1 }).skip(skip).limit(limit).lean(),
       PreparationResource.countDocuments(filter)
     ])
 

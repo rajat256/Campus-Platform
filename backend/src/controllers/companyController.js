@@ -2,7 +2,8 @@ import Company from '../models/Company.js'
 import PlacementDrive from '../models/PlacementDrive.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store, createId } from '../store.js'
-import { AppError, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { AppError, parsePaginationParams, successResponse, paginatedResponse } from '../utils/apiResponse.js'
+import { escapeRegex, parseQueryValue, parseSearchTerm } from '../utils/query.js'
 
 function sanitizeContacts(contacts) {
   if (!Array.isArray(contacts)) return []
@@ -16,7 +17,9 @@ function sanitizeContacts(contacts) {
 
 export async function getCompanies(req, res, next) {
   try {
-    const { search, page = 1, limit = 10, industry } = req.query
+    const { page, limit, skip } = parsePaginationParams(req.query)
+    const search = parseSearchTerm(req.query.search)
+    const industry = parseQueryValue(req.query.industry, { field: 'industry' })
 
     if (!isDatabaseConnected()) {
       let filtered = store.companies.filter((company) => company.isActive !== false)
@@ -24,24 +27,25 @@ export async function getCompanies(req, res, next) {
       if (search) {
         filtered = filtered.filter((c) =>
           c.name.toLowerCase().includes(search.toLowerCase()) ||
-          c.industry.toLowerCase().includes(search.toLowerCase())
+          String(c.industry || '').toLowerCase().includes(search.toLowerCase())
         )
       }
-      return paginatedResponse(res, filtered, page, limit, filtered.length)
+      filtered.sort((left, right) => left.name.localeCompare(right.name))
+      const total = filtered.length
+      return paginatedResponse(res, filtered.slice(skip, skip + limit), page, limit, total)
     }
 
     const filter = { isActive: true }
     if (industry) filter.industry = industry
     if (search) {
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { industry: { $regex: search, $options: 'i' } }
+        { name: { $regex: escapeRegex(search), $options: 'i' } },
+        { industry: { $regex: escapeRegex(search), $options: 'i' } }
       ]
     }
 
-    const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10)
     const [companies, total] = await Promise.all([
-      Company.find(filter).sort({ name: 1 }).skip(skip).limit(parseInt(limit, 10)),
+      Company.find(filter).sort({ name: 1, _id: 1 }).skip(skip).limit(limit).lean(),
       Company.countDocuments(filter)
     ])
 

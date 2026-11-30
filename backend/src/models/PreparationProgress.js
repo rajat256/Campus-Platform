@@ -6,13 +6,11 @@ const preparationProgressSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      index: true,
     },
     resource: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'PreparationResource',
       required: true,
-      index: true,
     },
     status: {
       type: String,

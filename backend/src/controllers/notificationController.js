@@ -2,24 +2,42 @@ import { getUserNotifications, markAsRead, markAllAsRead } from '../services/not
 import Notification from '../models/Notification.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store } from '../store.js'
-import { AppError, successResponse } from '../utils/apiResponse.js'
+import {
+  AppError,
+  createPaginationMetadata,
+  parsePaginationParams,
+  successResponse
+} from '../utils/apiResponse.js'
+import { parseQueryValue } from '../utils/query.js'
 
 export async function getNotifications(req, res, next) {
   try {
+    const { page, limit, skip } = parsePaginationParams(req.query, { defaultLimit: 20 })
+    const unreadOnlyValue = parseQueryValue(req.query.unreadOnly, { field: 'unreadOnly', maxLength: 5 })
+    if (unreadOnlyValue !== undefined && !['true', 'false'].includes(unreadOnlyValue)) {
+      throw new AppError('unreadOnly must be true or false.', 400)
+    }
+    const unreadOnly = unreadOnlyValue === 'true'
+
     if (!isDatabaseConnected()) {
-      const userNotifs = store.notifications.filter((n) => n.recipient === (req.user._id || req.user.id))
+      const userNotifs = store.notifications.filter((n) => (
+        n.recipient === (req.user._id || req.user.id) && (!unreadOnly || !n.isRead)
+      )).sort((left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0))
+      const total = userNotifs.length
       return successResponse(res, {
-        notifications: userNotifs,
-        total: userNotifs.length,
-        unreadCount: userNotifs.filter((n) => !n.isRead).length
+        notifications: userNotifs.slice(skip, skip + limit),
+        total,
+        unreadCount: store.notifications.filter((n) => (
+          n.recipient === (req.user._id || req.user.id) && !n.isRead
+        )).length,
+        pagination: createPaginationMetadata(page, limit, total)
       })
     }
 
-    const { page = 1, limit = 20, unreadOnly } = req.query
     const result = await getUserNotifications(req.user._id, {
-      page: parseInt(page, 10),
-      limit: parseInt(limit, 10),
-      unreadOnly: unreadOnly === 'true'
+      page,
+      limit,
+      unreadOnly
     })
 
     const unreadCount = await Notification.countDocuments({
@@ -30,7 +48,8 @@ export async function getNotifications(req, res, next) {
     return successResponse(res, {
       notifications: result.notifications,
       total: result.total,
-      unreadCount
+      unreadCount,
+      pagination: result.pagination
     })
   } catch (err) {
     next(err)

@@ -7,7 +7,6 @@ const studentProfileSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
       unique: true,
-      index: true,
     },
     rollNumber: {
       type: String,

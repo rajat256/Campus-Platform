@@ -36,12 +36,14 @@ copy .env.example .env
 Ensure `.env` contains:
 ```env
 PORT=5000
-JWT_SECRET=replace-with-a-unique-random-value
+JWT_SECRET=
 CLIENT_ORIGIN=http://localhost:5173
 MONGODB_URI=mongodb://127.0.0.1:27017/campusconnect
 ```
-Generate a unique `JWT_SECRET` for your environment; do not use a committed or shared value in production.
+Generate a unique `JWT_SECRET` of at least 32 bytes for your environment; do not use a committed or shared value in production. An unset `MONGODB_URI` uses the non-persistent in-memory store only in development. A configured but unreachable database causes startup to fail rather than falling back to memory.
 *(If using MongoDB Atlas, replace `MONGODB_URI` with your Atlas connection string).*
+
+For production deployments, create the declared schema indexes as a deployment step with `npm run db:indexes` before starting the API. See [backend database operations](./backend/README.md#database-operations) for index management and backup/restore guidance.
 
 #### Seed Demo Data (Optional)
 ```bash
