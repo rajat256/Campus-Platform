@@ -30,6 +30,7 @@ test('mock interview responses omit authentication secrets from in-memory studen
   const previous = {
     nodeEnvironment: process.env.NODE_ENV,
     mongoUri: process.env.MONGODB_URI,
+    mongoAlias: process.env.MONGO_URI,
     users: store.users,
     mockInterviews: store.mockInterviews
   }
@@ -45,6 +46,7 @@ test('mock interview responses omit authentication secrets from in-memory studen
   }
   process.env.NODE_ENV = 'test'
   delete process.env.MONGODB_URI
+  delete process.env.MONGO_URI
   store.users = [student]
   store.mockInterviews = [{ _id: 'interview-secret-test', student: student._id, scheduledAt: new Date() }]
 
@@ -59,6 +61,8 @@ test('mock interview responses omit authentication secrets from in-memory studen
     store.mockInterviews = previous.mockInterviews
     if (previous.mongoUri === undefined) delete process.env.MONGODB_URI
     else process.env.MONGODB_URI = previous.mongoUri
+    if (previous.mongoAlias === undefined) delete process.env.MONGO_URI
+    else process.env.MONGO_URI = previous.mongoAlias
     if (previous.nodeEnvironment === undefined) delete process.env.NODE_ENV
     else process.env.NODE_ENV = previous.nodeEnvironment
   }
@@ -68,11 +72,13 @@ test('round responses omit authentication secrets from in-memory candidates', as
   const previous = {
     nodeEnvironment: process.env.NODE_ENV,
     mongoUri: process.env.MONGODB_URI,
+    mongoAlias: process.env.MONGO_URI,
     rounds: store.rounds,
     applications: store.applications
   }
   process.env.NODE_ENV = 'test'
   delete process.env.MONGODB_URI
+  delete process.env.MONGO_URI
   store.rounds = [{ _id: 'round-secret-test', id: 'round-secret-test', candidates: [] }]
   store.applications = [{
     _id: 'application-secret-test',
@@ -102,6 +108,8 @@ test('round responses omit authentication secrets from in-memory candidates', as
     store.applications = previous.applications
     if (previous.mongoUri === undefined) delete process.env.MONGODB_URI
     else process.env.MONGODB_URI = previous.mongoUri
+    if (previous.mongoAlias === undefined) delete process.env.MONGO_URI
+    else process.env.MONGO_URI = previous.mongoAlias
     if (previous.nodeEnvironment === undefined) delete process.env.NODE_ENV
     else process.env.NODE_ENV = previous.nodeEnvironment
   }

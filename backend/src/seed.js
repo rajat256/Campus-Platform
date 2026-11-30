@@ -10,6 +10,7 @@ import PlacementDrive from './models/PlacementDrive.js'
 import Application from './models/Application.js'
 import PreparationResource from './models/PreparationResource.js'
 import Announcement from './models/Announcement.js'
+import { getMongoUri } from './config/environment.js'
 
 async function seedDatabase() {
   if (process.env.NODE_ENV === 'production') {
@@ -23,7 +24,7 @@ async function seedDatabase() {
     throw error
   }
 
-  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/campusconnect'
+  const uri = getMongoUri() || 'mongodb://127.0.0.1:27017/campusconnect'
   console.log('Connecting to the configured MongoDB instance for explicit demo seeding...')
 
   try {

@@ -26,7 +26,7 @@ test('production API rejects requests that do not arrive over trusted HTTPS', ()
       SystemRoot: process.env.SystemRoot,
       NODE_ENV: 'production',
       TRUST_PROXY_HOPS: '1',
-      CLIENT_ORIGIN: 'https://campus.example.edu',
+      CLIENT_URL: 'https://campus.example.edu',
       JWT_SECRET: 'j'.repeat(32),
       MFA_ENCRYPTION_KEY: 'm'.repeat(32)
     },

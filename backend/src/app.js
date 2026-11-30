@@ -19,6 +19,7 @@ import attendanceRoutes from './routes/attendanceRoutes.js'
 import mockInterviewRoutes from './routes/mockInterviewRoutes.js'
 import accountRoutes from './routes/accountRoutes.js'
 import { notFoundHandler, errorHandler } from './middleware/error.js'
+import { getClientOrigin } from './config/environment.js'
 
 const app = express()
 app.disable('x-powered-by')
@@ -34,11 +35,11 @@ if (process.env.NODE_ENV === 'production' && trustProxyHops < 1) {
 }
 app.set('trust proxy', trustProxyHops)
 
-const clientOrigin = process.env.CLIENT_ORIGIN || (
+const clientOrigin = getClientOrigin() || (
   process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173'
 )
 if (!clientOrigin) {
-  throw new Error('CLIENT_ORIGIN must be configured in production.')
+  throw new Error('CLIENT_ORIGIN or CLIENT_URL must be configured in production.')
 }
 
 // Security Headers & Cross-Origin Configuration

@@ -19,11 +19,13 @@ function hasUniqueIndex(model, expectedKeys) {
 
 test('database outages do not silently select the in-memory store when MongoDB is configured', () => {
   const previousUri = process.env.MONGODB_URI
+  const previousMongoAlias = process.env.MONGO_URI
   const previousEnvironment = process.env.NODE_ENV
 
   try {
     process.env.NODE_ENV = 'test'
-    process.env.MONGODB_URI = 'mongodb://127.0.0.1:27017/campusconnect-test'
+    process.env.MONGO_URI = 'mongodb://127.0.0.1:27017/campusconnect-test'
+    delete process.env.MONGODB_URI
     if (mongoose.connection.readyState !== 1) {
       assert.throws(
         () => isDatabaseConnected(),
@@ -32,10 +34,14 @@ test('database outages do not silently select the in-memory store when MongoDB i
     }
 
     delete process.env.MONGODB_URI
+    delete process.env.MONGO_URI
     assert.equal(isDatabaseConnected(), false)
   } finally {
     if (previousUri === undefined) delete process.env.MONGODB_URI
     else process.env.MONGODB_URI = previousUri
+
+    if (previousMongoAlias === undefined) delete process.env.MONGO_URI
+    else process.env.MONGO_URI = previousMongoAlias
 
     if (previousEnvironment === undefined) delete process.env.NODE_ENV
     else process.env.NODE_ENV = previousEnvironment

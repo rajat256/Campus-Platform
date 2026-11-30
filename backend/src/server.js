@@ -5,13 +5,14 @@ import app from './app.js'
 import { connectDatabase, disconnectDatabase } from './config/db.js'
 import { initializeSocket } from './sockets/socketManager.js'
 import { startDeadlineReminderJob } from './jobs/deadlineReminderJob.js'
+import { getClientOrigin } from './config/environment.js'
 
 const port = Number(process.env.PORT || 5000)
 const httpServer = createServer(app)
 
 const io = new SocketServer(httpServer, {
   cors: {
-    origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+    origin: getClientOrigin() || 'http://localhost:5173',
     credentials: false
   }
 })

@@ -48,10 +48,12 @@ test('filter query values reject repeated or oversized input', () => {
 
 test('company listing slices in-memory results and reports total pages', async () => {
   const previousUri = process.env.MONGODB_URI
+  const previousMongoAlias = process.env.MONGO_URI
   const previousEnvironment = process.env.NODE_ENV
   const previousCompanies = store.companies
   process.env.NODE_ENV = 'test'
   delete process.env.MONGODB_URI
+  delete process.env.MONGO_URI
   store.companies = ['Alpha', 'Bravo', 'Charlie', 'Delta'].map((name) => ({ name }))
 
   try {
@@ -70,6 +72,8 @@ test('company listing slices in-memory results and reports total pages', async (
     store.companies = previousCompanies
     if (previousUri === undefined) delete process.env.MONGODB_URI
     else process.env.MONGODB_URI = previousUri
+    if (previousMongoAlias === undefined) delete process.env.MONGO_URI
+    else process.env.MONGO_URI = previousMongoAlias
     if (previousEnvironment === undefined) delete process.env.NODE_ENV
     else process.env.NODE_ENV = previousEnvironment
   }

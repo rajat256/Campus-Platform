@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { getMongoUri } from './environment.js'
 
 mongoose.connection.on('error', (error) => {
   console.error(JSON.stringify({
@@ -13,11 +14,11 @@ mongoose.connection.on('disconnected', () => {
 })
 
 export async function connectDatabase() {
-  const uri = process.env.MONGODB_URI?.trim()
+  const uri = getMongoUri()
 
   if (!uri) {
     if (process.env.NODE_ENV === 'production') {
-      throw new Error('Production requires MONGODB_URI.')
+      throw new Error('Production requires MONGO_URI or MONGODB_URI.')
     }
     console.warn('MongoDB is not configured; using the development in-memory store.')
     return false
@@ -49,7 +50,7 @@ export async function disconnectDatabase() {
 export function isDatabaseConnected() {
   if (mongoose.connection.readyState === 1) return true
 
-  if (!process.env.MONGODB_URI?.trim() && process.env.NODE_ENV !== 'production') {
+  if (!getMongoUri() && process.env.NODE_ENV !== 'production') {
     return false
   }
 

@@ -34,7 +34,7 @@ const models = [
 
 async function createIndexes() {
   const connected = await connectDatabase()
-  if (!connected) throw new Error('MONGODB_URI is required to create database indexes.')
+  if (!connected) throw new Error('MONGO_URI or MONGODB_URI is required to create database indexes.')
 
   try {
     for (const model of models) {

@@ -35,13 +35,14 @@ copy .env.example .env
 
 Ensure `.env` contains:
 ```env
+NODE_ENV=development
 PORT=5000
 JWT_SECRET=
-CLIENT_ORIGIN=http://localhost:5173
-MONGODB_URI=mongodb://127.0.0.1:27017/campusconnect
+CLIENT_URL=http://localhost:5173
+MONGO_URI=mongodb://127.0.0.1:27017/campusconnect
 ```
-Generate a unique `JWT_SECRET` of at least 32 bytes for your environment; do not use a committed or shared value in production. An unset `MONGODB_URI` uses the non-persistent in-memory store only in development. A configured but unreachable database causes startup to fail rather than falling back to memory.
-*(If using MongoDB Atlas, replace `MONGODB_URI` with your Atlas connection string).*
+Generate a unique `JWT_SECRET` of at least 32 bytes for your environment; do not use a committed or shared value in production. An unset `MONGO_URI` (or `MONGODB_URI`) uses the non-persistent in-memory store only in development. A configured but unreachable database causes startup to fail rather than falling back to memory. `CLIENT_URL` (`CLIENT_ORIGIN` is also accepted) must be the exact frontend origin.
+*(If using MongoDB Atlas, replace `MONGO_URI` with your Atlas connection string).*
 
 For production, also configure a separate `MFA_ENCRYPTION_KEY` of at least 32 bytes and set `TRUST_PROXY_HOPS` to the trusted TLS proxy count. See [backend security and deployment](./backend/README.md#security-and-deployment) for HTTPS, CORS, token, and rate-limit requirements. Create declared schema indexes with `npm run db:indexes` before starting the API; see [database operations](./backend/README.md#database-operations) for index management and backup/restore guidance.
 

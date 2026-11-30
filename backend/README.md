@@ -10,7 +10,7 @@ copy .env.example .env
 npm run dev
 ```
 
-In development, an unset `MONGODB_URI` selects the non-persistent in-memory demo store. Configure a MongoDB URI to use persistent storage. If a URI is configured but MongoDB cannot be reached, startup fails instead of silently switching stores. Production requires a reachable MongoDB instance.
+In development, an unset `MONGO_URI` (or `MONGODB_URI`) selects the non-persistent in-memory demo store. Configure either variable to use persistent storage. If a URI is configured but MongoDB cannot be reached, startup fails instead of silently switching stores. Production requires a reachable MongoDB instance.
 
 Demo accounts are available when using the in-memory store:
 
@@ -26,7 +26,7 @@ These credentials are for local development only. The database seed script delet
 - Access tokens are JWT bearer tokens with a seven-day expiry, sent in the `Authorization` header. The browser currently keeps the token in `localStorage`; this avoids cookie-based CSRF but makes preventing cross-site scripting essential. React escapes rendered text, and user-provided external links are restricted to HTTP(S). Do not render untrusted HTML.
 - Authentication does not use cookies, so CSRF tokens are not required for the current bearer-token flow. CORS does not allow credentialed requests. If authentication is moved to cookies, use `HttpOnly`, `Secure`, and an appropriate `SameSite` policy, and add CSRF protection before deployment.
 - Helmet supplies security headers and the API sends `Cache-Control: no-store`. The API process serves HTTP behind a TLS-terminating reverse proxy; production requires `TRUST_PROXY_HOPS` to match the trusted proxy chain and rejects requests that are not marked HTTPS. Restrict direct access to the API so clients cannot bypass the proxy. Configure TLS and HSTS at the frontend host as well.
-- Set `CLIENT_ORIGIN` to the exact frontend origin. Set `NODE_ENV=production`, `JWT_SECRET`, `MFA_ENCRYPTION_KEY`, and `MONGODB_URI` using the deployment secret manager. Both signing/encryption keys must be random and at least 32 bytes; keep `MFA_ENCRYPTION_KEY` stable because changing it requires users to enroll in MFA again.
+- Set `CLIENT_URL` (or `CLIENT_ORIGIN`) to the exact frontend origin. Set `NODE_ENV=production`, `JWT_SECRET`, `MFA_ENCRYPTION_KEY`, and `MONGO_URI` (or `MONGODB_URI`) using the deployment secret manager. Both signing/encryption keys must be random and at least 32 bytes; keep `MFA_ENCRYPTION_KEY` stable because changing it requires users to enroll in MFA again.
 - Login and API rate limits use an in-process store. For multiple API replicas, configure a shared rate-limit store at the hosting layer or before scaling out; per-process limits are not cluster-wide.
 - `.env` files are ignored by Git. Never commit secrets, real user data, or database dumps. Rotate any credential that has ever been committed or shared.
 
