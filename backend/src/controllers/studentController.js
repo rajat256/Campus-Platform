@@ -11,12 +11,13 @@ import { calculateOpportunityMatch } from '../services/recommendationService.js'
 import { notifyAndEmit } from '../services/notificationService.js'
 import { AppError, parsePaginationParams, successResponse, paginatedResponse } from '../utils/apiResponse.js'
 import { escapeRegex, parseQueryValue, parseSearchTerm } from '../utils/query.js'
+import { toSafeUser } from '../utils/safeUser.js'
 
 export async function getProfile(req, res, next) {
   try {
     if (!isDatabaseConnected()) {
       const profile = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
-      return successResponse(res, { profile, user: req.user })
+      return successResponse(res, { profile: toSafeUser(profile), user: toSafeUser(req.user) })
     }
 
     const profile = await StudentProfile.findOne({ user: req.user._id })
@@ -27,7 +28,7 @@ export async function getProfile(req, res, next) {
       throw new AppError('Student profile not found.', 404)
     }
 
-    return successResponse(res, { profile, user: req.user })
+    return successResponse(res, { profile, user: toSafeUser(req.user) })
   } catch (err) {
     next(err)
   }
@@ -88,7 +89,8 @@ export async function updateProfile(req, res, next) {
         }
         if (careerPreferences !== undefined) user.careerPreferences = careerPreferences
       }
-      return successResponse(res, { profile: user, user }, 'Profile updated successfully')
+      const safeUser = toSafeUser(user)
+      return successResponse(res, { profile: safeUser, user: safeUser }, 'Profile updated successfully')
     }
 
     const profile = await StudentProfile.findOne({ user: req.user._id })
@@ -132,7 +134,7 @@ export async function updateProfile(req, res, next) {
       await User.findByIdAndUpdate(req.user._id, userUpdates)
     }
 
-    const updatedUser = await User.findById(req.user._id).select('-passwordHash')
+    const updatedUser = toSafeUser(await User.findById(req.user._id))
     const updated = await StudentProfile.findById(profile._id).populate('department')
     return successResponse(res, { profile: updated, user: updatedUser }, 'Profile updated successfully')
   } catch (err) {

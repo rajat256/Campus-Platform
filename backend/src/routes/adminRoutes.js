@@ -125,7 +125,10 @@ router.post(
   [
     body('name').isString().trim().isLength({ min: 2, max: 120 }).withMessage('Name must be between 2 and 120 characters'),
     body('email').isString().isEmail().normalizeEmail().withMessage('Valid email required'),
-    body('password').isString().isLength({ min: 8, max: 128 }).withMessage('Password must be between 8 and 128 characters'),
+    body('password').isString().bail().isLength({ min: 8, max: 128 })
+      .bail()
+      .custom((value) => Buffer.byteLength(value, 'utf8') <= 72)
+      .withMessage('Password cannot exceed 72 UTF-8 bytes'),
     body('phone').optional().isString().isLength({ max: 40 }).withMessage('Phone cannot exceed 40 characters'),
     validateRequest
   ],
@@ -137,7 +140,10 @@ router.post(
   [
     body('name').isString().trim().isLength({ min: 2, max: 120 }).withMessage('Name must be between 2 and 120 characters'),
     body('email').isString().isEmail().normalizeEmail().withMessage('Valid email required'),
-    body('password').isString().isLength({ min: 8, max: 128 }).withMessage('Password must be between 8 and 128 characters'),
+    body('password').isString().bail().isLength({ min: 8, max: 128 })
+      .bail()
+      .custom((value) => Buffer.byteLength(value, 'utf8') <= 72)
+      .withMessage('Password cannot exceed 72 UTF-8 bytes'),
     body('role').isIn(['placement_officer', 'faculty_mentor', 'recruiter']).withMessage('Invalid staff role'),
     body('phone').optional().isString().isLength({ max: 40 }).withMessage('Phone cannot exceed 40 characters'),
     validateRequest

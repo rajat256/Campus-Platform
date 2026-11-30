@@ -17,7 +17,12 @@ test('HTTP middleware applies security headers, request IDs, body validation, ra
     assert.equal(health.status, 200)
     assert.ok(health.headers.get('x-request-id'))
     assert.equal(health.headers.get('x-content-type-options'), 'nosniff')
+    assert.equal(health.headers.get('x-powered-by'), null)
+    assert.equal(health.headers.get('cache-control'), 'no-store')
+    assert.match(health.headers.get('content-security-policy') || '', /default-src 'self'/)
+    assert.match(health.headers.get('strict-transport-security') || '', /max-age=31536000/)
     assert.equal(health.headers.get('access-control-allow-origin'), 'http://localhost:5173')
+    assert.notEqual(health.headers.get('access-control-allow-credentials'), 'true')
 
     const arrayBody = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
@@ -45,7 +50,27 @@ test('HTTP middleware applies security headers, request IDs, body validation, ra
     assert.doesNotMatch(JSON.stringify(validationResponse), /must-not-be-echoed/)
     assert.ok(validationResponse.errors.some((validationError) => validationError.field === 'email'))
 
-    for (let attempt = 0; attempt < 9; attempt += 1) {
+    const injectionLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: { $ne: null }, password: 'must-not-be-echoed' })
+    })
+    assert.equal(injectionLogin.status, 400)
+    assert.doesNotMatch(JSON.stringify(await injectionLogin.json()), /must-not-be-echoed/)
+
+    const oversizedPassword = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Test Student',
+        email: 'test@example.edu',
+        password: '😀'.repeat(19)
+      })
+    })
+    assert.equal(oversizedPassword.status, 400)
+    assert.match(JSON.stringify(await oversizedPassword.json()), /72 UTF-8 bytes/)
+
+    for (let attempt = 0; attempt < 7; attempt += 1) {
       const response = await fetch(`${baseUrl}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

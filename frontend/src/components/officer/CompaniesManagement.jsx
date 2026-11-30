@@ -9,6 +9,7 @@ import {
   X,
   Trash2
 } from 'lucide-react'
+import { getSafeExternalUrl } from '../../lib/safeUrl.js'
 
 export default function CompaniesManagement({
   companies = [],
@@ -148,11 +149,11 @@ export default function CompaniesManagement({
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <span className="text-[11px] text-slate-500 dark:text-slate-400">Tier-1 Corporate Lead</span>
               <div className="flex items-center gap-3">
-                {company.website && (
+                {getSafeExternalUrl(company.website) && (
                   <a
-                    href={company.website}
+                    href={getSafeExternalUrl(company.website)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center gap-1 font-medium"
                   >
                     Visit Website <ExternalLink className="w-3 h-3" />

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Award, CalendarDays, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
+import { getSafeExternalUrl } from '../../lib/safeUrl.js'
 
 const emptyForm = { title: '', issuer: '', issueDate: '', credentialId: '', credentialUrl: '' }
 
@@ -107,8 +108,8 @@ export default function CertificatesView() {
                 {certificate.issueDate && <span><CalendarDays size={15} />{new Date(certificate.issueDate).toLocaleDateString()}</span>}
                 {certificate.credentialId && <span>Credential ID: {certificate.credentialId}</span>}
               </div>
-              {certificate.credentialUrl && (
-                <a className="portal-card-link" href={certificate.credentialUrl} target="_blank" rel="noreferrer">View Certificate <ExternalLink size={15} /></a>
+              {getSafeExternalUrl(certificate.credentialUrl) && (
+                <a className="portal-card-link" href={getSafeExternalUrl(certificate.credentialUrl)} target="_blank" rel="noopener noreferrer">View Certificate <ExternalLink size={15} /></a>
               )}
             </article>
           ))}

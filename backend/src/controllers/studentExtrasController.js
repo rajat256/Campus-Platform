@@ -9,6 +9,7 @@ import {
   parsePaginationParams,
   successResponse
 } from '../utils/apiResponse.js'
+import { toSafeUser } from '../utils/safeUser.js'
 
 function getStoredStudent(userId) {
   return store.users.find((user) => (user._id || user.id) === userId)
@@ -357,7 +358,7 @@ export async function listManagedMockInterviews(req, res, next) {
       const allInterviews = (store.mockInterviews || [])
         .map((interview) => ({
           ...interview,
-          student: store.users.find((user) => (user._id || user.id) === (interview.student?._id || interview.student))
+          student: toSafeUser(store.users.find((user) => (user._id || user.id) === (interview.student?._id || interview.student)))
         }))
         .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt))
       const total = allInterviews.length

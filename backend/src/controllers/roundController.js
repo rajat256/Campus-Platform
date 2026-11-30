@@ -5,6 +5,7 @@ import { isDatabaseConnected } from '../config/db.js'
 import { store, createId } from '../store.js'
 import { notifyAndEmit } from '../services/notificationService.js'
 import { AppError, successResponse } from '../utils/apiResponse.js'
+import { toSafeUser } from '../utils/safeUser.js'
 
 export async function getRounds(req, res, next) {
   try {
@@ -123,7 +124,10 @@ export async function addCandidatesToRound(req, res, next) {
 
       const matchedApps = (store.applications || []).filter((a) => applicationIds.includes(a._id || a.id))
       matchedApps.forEach((app) => {
-        const studentObj = app.student || store.users.find((u) => u._id === app.student) || { name: 'Student Candidate', email: 'student@campusconnect.edu' }
+        const storedStudent = app.student && typeof app.student === 'object'
+          ? app.student
+          : store.users.find((user) => (user._id || user.id) === app.student)
+        const studentObj = toSafeUser(storedStudent || { name: 'Student Candidate', email: 'student@campusconnect.edu' })
         if (!round.candidates.some((c) => c.student?._id === studentObj._id || c.student === studentObj._id)) {
           round.candidates.push({
             _id: createId('cand'),

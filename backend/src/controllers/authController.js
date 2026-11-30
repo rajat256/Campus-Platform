@@ -7,6 +7,7 @@ import { store, findUserByEmail, createId } from '../store.js'
 import { createMfaChallengeToken, createToken, verifyMfaChallengeToken } from '../middleware/auth.js'
 import { decryptTotpSecret, verifyTotp } from '../utils/totp.js'
 import { AppError, successResponse } from '../utils/apiResponse.js'
+import { toSafeUser } from '../utils/safeUser.js'
 
 export async function register(req, res, next) {
   try {
@@ -46,10 +47,7 @@ export async function register(req, res, next) {
 
       store.users.push(newUser)
       const token = createToken(newUser)
-      const safeUser = { ...newUser }
-      delete safeUser.passwordHash
-      delete safeUser.mfaSecret
-      delete safeUser.pendingMfaSecret
+      const safeUser = toSafeUser(newUser)
 
       return successResponse(res, { user: safeUser, profile: safeUser, token }, 'Registration successful', 201)
     }
@@ -95,10 +93,7 @@ export async function register(req, res, next) {
     })
 
     const token = createToken(user)
-    const safeUser = user.toObject()
-    delete safeUser.passwordHash
-    delete safeUser.mfaSecret
-    delete safeUser.pendingMfaSecret
+    const safeUser = toSafeUser(user)
 
     return successResponse(res, { user: safeUser, profile: studentProfile, token }, 'Registration successful', 201)
   } catch (err) {
@@ -134,10 +129,7 @@ export async function login(req, res, next) {
       }
 
       const token = createToken(user)
-      const safeUser = { ...user }
-      delete safeUser.passwordHash
-      delete safeUser.mfaSecret
-      delete safeUser.pendingMfaSecret
+      const safeUser = toSafeUser(user)
 
       return successResponse(res, { user: safeUser, profile: safeUser, token }, 'Login successful')
     }
@@ -167,10 +159,7 @@ export async function login(req, res, next) {
     await user.save()
 
     const token = createToken(user)
-    const safeUser = user.toObject()
-    delete safeUser.passwordHash
-    delete safeUser.mfaSecret
-    delete safeUser.pendingMfaSecret
+    const safeUser = toSafeUser(user)
 
     let studentProfile = null
     if (user.role === 'student') {
@@ -216,10 +205,7 @@ export async function verifyMfaLogin(req, res, next) {
     }
 
     const token = createToken(user)
-    const safeUser = user.toObject ? user.toObject() : { ...user }
-    delete safeUser.passwordHash
-    delete safeUser.mfaSecret
-    delete safeUser.pendingMfaSecret
+    const safeUser = toSafeUser(user)
 
     let profile = safeUser
     if (isDatabaseConnected() && user.role === 'student') {
@@ -233,10 +219,7 @@ export async function verifyMfaLogin(req, res, next) {
 
 export async function getMe(req, res, next) {
   try {
-    const user = req.user.toObject ? req.user.toObject() : { ...req.user }
-    delete user.passwordHash
-    delete user.mfaSecret
-    delete user.pendingMfaSecret
+    const user = toSafeUser(req.user)
 
     let profile = user
     if (isDatabaseConnected() && user.role === 'student') {

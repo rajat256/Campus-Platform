@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { updateProfile } from '../src/controllers/studentController.js'
+import { getProfile, updateProfile } from '../src/controllers/studentController.js'
 import { store } from '../src/store.js'
 
 function createResponse() {
@@ -25,7 +25,11 @@ test('student profile updates persist empty collections and department selection
     role: 'student',
     isAcademicVerified: false,
     cgpa: 7.5,
-    department: { code: 'CSE' }
+    department: { code: 'CSE' },
+    passwordHash: 'secret-hash',
+    mfaSecret: 'encrypted-secret',
+    pendingMfaSecret: 'pending-secret',
+    passwordResetToken: 'reset-token'
   }
   store.users = [student]
 
@@ -44,12 +48,39 @@ test('student profile updates persist empty collections and department selection
     }, response, (error) => { throw error })
 
     assert.equal(response.statusCode, 200)
+    assert.doesNotMatch(JSON.stringify(response.body), /secret-hash|encrypted-secret|pending-secret|reset-token/)
     assert.deepEqual(student.skills, [])
     assert.deepEqual(student.programmingLanguages, [])
     assert.deepEqual(student.projects, [])
     assert.equal(student.department.code, 'IT')
     assert.equal(student.branch, 'Information Technology')
     assert.equal(student.cgpa, 8.2)
+  } finally {
+    store.users = previousUsers
+  }
+})
+
+test('student profile responses omit password and authentication secrets in memory mode', async () => {
+  const previousUsers = store.users
+  const student = {
+    _id: 'student-sensitive-profile-test',
+    id: 'student-sensitive-profile-test',
+    role: 'student',
+    name: 'Private Student',
+    email: 'private@example.edu',
+    passwordHash: 'secret-hash',
+    mfaSecret: 'encrypted-secret',
+    pendingMfaSecret: 'pending-secret',
+    passwordResetToken: 'reset-token'
+  }
+  store.users = [student]
+
+  try {
+    const response = createResponse()
+    await getProfile({ user: student }, response, (error) => { throw error })
+
+    assert.equal(response.statusCode, 200)
+    assert.doesNotMatch(JSON.stringify(response.body), /secret-hash|encrypted-secret|pending-secret|reset-token/)
   } finally {
     store.users = previousUsers
   }

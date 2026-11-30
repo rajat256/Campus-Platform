@@ -8,6 +8,7 @@ import { store, createId } from '../store.js'
 import { getAdminDashboardStats } from '../services/analyticsService.js'
 import { AppError, parsePaginationParams, successResponse, paginatedResponse } from '../utils/apiResponse.js'
 import { escapeRegex, parseQueryValue, parseSearchTerm } from '../utils/query.js'
+import { toSafeUser } from '../utils/safeUser.js'
 
 export async function getDashboard(_req, res, next) {
   try {
@@ -41,8 +42,7 @@ export async function getUsers(req, res, next) {
 
     if (!isDatabaseConnected()) {
       let filtered = store.users.map((u) => {
-        const safe = { ...u }
-        delete safe.passwordHash
+        const safe = toSafeUser(u)
         if (safe.role === 'student') {
           safe.profile = safe.profile || {
             _id: safe._id || safe.id,
@@ -86,7 +86,7 @@ export async function getUsers(req, res, next) {
       : []
     const profileByUserId = new Map(profiles.map((profile) => [profile.user.toString(), profile]))
     const usersWithProfiles = users.map((user) => ({
-      ...user,
+      ...toSafeUser(user),
       profile: profileByUserId.get(user._id.toString()) || null
     }))
 
@@ -103,7 +103,7 @@ export async function updateUserStatus(req, res, next) {
     if (!isDatabaseConnected()) {
       const user = store.users.find((u) => (u._id || u.id) === req.params.id)
       if (user) user.isActive = Boolean(isActive)
-      return successResponse(res, { user }, 'User status updated')
+      return successResponse(res, { user: toSafeUser(user) }, 'User status updated')
     }
 
     const user = await User.findById(req.params.id)
@@ -111,7 +111,7 @@ export async function updateUserStatus(req, res, next) {
     user.isActive = Boolean(isActive)
     await user.save()
 
-    return successResponse(res, { user }, `User account ${user.isActive ? 'activated' : 'deactivated'}.`)
+    return successResponse(res, { user: toSafeUser(user) }, `User account ${user.isActive ? 'activated' : 'deactivated'}.`)
   } catch (err) {
     next(err)
   }
@@ -134,8 +134,7 @@ export async function verifyStudentAcademic(req, res, next) {
         isAcademicVerified: true
       }
 
-      const safeStudent = { ...student }
-      delete safeStudent.passwordHash
+      const safeStudent = toSafeUser(student)
       return successResponse(res, { user: safeStudent }, 'Student academic records verified successfully')
     }
 
@@ -150,8 +149,7 @@ export async function verifyStudentAcademic(req, res, next) {
     profile.verifiedAt = new Date()
     await profile.save()
 
-    const safeStudent = student.toObject()
-    delete safeStudent.passwordHash
+    const safeStudent = toSafeUser(student)
     return successResponse(res, { user: safeStudent, profile }, 'Student academic records verified successfully')
   } catch (err) {
     next(err)
@@ -171,8 +169,7 @@ export async function createStaffAccount(req, res, next) {
       const id = createId(role)
       const user = { _id: id, id, name: name.trim(), email: email.toLowerCase().trim(), passwordHash, role, phone: phone || '', isActive: true }
       store.users.push(user)
-      const safe = { ...user }
-      delete safe.passwordHash
+      const safe = toSafeUser(user)
       return successResponse(res, { user: safe }, 'Staff account provisioned successfully', 201)
     }
     const existing = await User.findOne({ email: email.toLowerCase().trim() })
@@ -187,8 +184,7 @@ export async function createStaffAccount(req, res, next) {
       isActive: true,
       isEmailVerified: true
     })
-    const safe = user.toObject()
-    delete safe.passwordHash
+    const safe = toSafeUser(user)
     return successResponse(res, { user: safe }, 'Staff account provisioned successfully', 201)
   } catch (err) {
     next(err)
@@ -202,7 +198,7 @@ export async function assignMentor(req, res, next) {
     if (!isDatabaseConnected()) {
       const profile = store.users.find(u => (u._id || u.id) === studentProfileId)
       if (profile) profile.mentor = mentorId
-      return successResponse(res, { profile }, 'Mentor assigned successfully')
+      return successResponse(res, { profile: toSafeUser(profile) }, 'Mentor assigned successfully')
     }
     const mentor = await User.findOne({ _id: mentorId, role: 'faculty_mentor', isActive: true })
     if (!mentor) throw new AppError('Faculty mentor not found.', 404)
@@ -237,8 +233,7 @@ export async function createOfficerAccount(req, res, next) {
         isActive: true
       }
       store.users.push(officer)
-      const safe = { ...officer }
-      delete safe.passwordHash
+      const safe = toSafeUser(officer)
       return successResponse(res, { user: safe }, 'Officer provisioned successfully', 201)
     }
 
@@ -258,8 +253,7 @@ export async function createOfficerAccount(req, res, next) {
       isEmailVerified: true
     })
 
-    const safe = officer.toObject()
-    delete safe.passwordHash
+    const safe = toSafeUser(officer)
     return successResponse(res, { user: safe }, 'Placement officer account provisioned successfully', 201)
   } catch (err) {
     next(err)

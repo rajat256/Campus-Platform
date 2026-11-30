@@ -12,8 +12,19 @@ import PreparationResource from './models/PreparationResource.js'
 import Announcement from './models/Announcement.js'
 
 async function seedDatabase() {
+  if (process.env.NODE_ENV === 'production') {
+    const error = new Error('Demo seeding is disabled in production.')
+    error.code = 'SEED_DISABLED_IN_PRODUCTION'
+    throw error
+  }
+  if (!process.argv.includes('--allow-destructive')) {
+    const error = new Error('Seeding deletes existing demo collections. Pass --allow-destructive only for an isolated development database.')
+    error.code = 'SEED_CONFIRMATION_REQUIRED'
+    throw error
+  }
+
   const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/campusconnect'
-  console.log(`Connecting to ${uri}...`)
+  console.log('Connecting to the configured MongoDB instance for explicit demo seeding...')
 
   try {
     await mongoose.connect(uri)
@@ -405,16 +416,25 @@ async function seedDatabase() {
     console.log('\n=========================================')
     console.log('🎉 CampusConnect Database Seeded Successfully!')
     console.log('=========================================')
-    console.log('Demo Credentials:')
-    console.log('  👨‍🎓 Student:           arjun@campusconnect.edu   / password123')
-    console.log('  👩‍💼 Placement Officer: officer@campusconnect.edu / password123')
-    console.log('  🛡️ Administrator:     admin@campusconnect.edu   / password123')
+    console.log('Demo accounts are available with the documented development credentials.')
     console.log('=========================================\n')
 
     await mongoose.disconnect()
     process.exit(0)
   } catch (error) {
-    console.error('Database seeding failed:', error)
+    console.error(JSON.stringify({
+      event: 'database_seed_failed',
+      errorName: error.name || 'Error',
+      code: error.code || 'UNKNOWN'
+    }))
+    try {
+      await mongoose.disconnect()
+    } catch (disconnectError) {
+      console.error(JSON.stringify({
+        event: 'database_seed_cleanup_failed',
+        errorName: disconnectError.name || 'Error'
+      }))
+    }
     process.exit(1)
   }
 }

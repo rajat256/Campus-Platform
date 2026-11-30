@@ -18,6 +18,18 @@ Demo accounts are available when using the in-memory store:
 - Placement officer: `officer@campusconnect.edu` / `password123`
 - Admin: `admin@campusconnect.edu` / `password123`
 
+These credentials are for local development only. The database seed script deletes demo collections and requires `npm run seed -- --allow-destructive`; it refuses to run when `NODE_ENV=production`. Never point demo seeding at production or a database containing real data.
+
+## Security and deployment
+
+- Passwords are stored as bcrypt hashes, never plaintext. New passwords must contain at least 8 characters and no more than 72 UTF-8 bytes because bcrypt truncates longer inputs.
+- Access tokens are JWT bearer tokens with a seven-day expiry, sent in the `Authorization` header. The browser currently keeps the token in `localStorage`; this avoids cookie-based CSRF but makes preventing cross-site scripting essential. React escapes rendered text, and user-provided external links are restricted to HTTP(S). Do not render untrusted HTML.
+- Authentication does not use cookies, so CSRF tokens are not required for the current bearer-token flow. CORS does not allow credentialed requests. If authentication is moved to cookies, use `HttpOnly`, `Secure`, and an appropriate `SameSite` policy, and add CSRF protection before deployment.
+- Helmet supplies security headers and the API sends `Cache-Control: no-store`. The API process serves HTTP behind a TLS-terminating reverse proxy; production requires `TRUST_PROXY_HOPS` to match the trusted proxy chain and rejects requests that are not marked HTTPS. Restrict direct access to the API so clients cannot bypass the proxy. Configure TLS and HSTS at the frontend host as well.
+- Set `CLIENT_ORIGIN` to the exact frontend origin. Set `NODE_ENV=production`, `JWT_SECRET`, `MFA_ENCRYPTION_KEY`, and `MONGODB_URI` using the deployment secret manager. Both signing/encryption keys must be random and at least 32 bytes; keep `MFA_ENCRYPTION_KEY` stable because changing it requires users to enroll in MFA again.
+- Login and API rate limits use an in-process store. For multiple API replicas, configure a shared rate-limit store at the hosting layer or before scaling out; per-process limits are not cluster-wide.
+- `.env` files are ignored by Git. Never commit secrets, real user data, or database dumps. Rotate any credential that has ever been committed or shared.
+
 ## Database operations
 
 Database credentials belong in environment variables or a deployment secret manager; never commit `.env` files, connection strings, or database dumps.

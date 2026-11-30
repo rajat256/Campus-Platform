@@ -43,12 +43,13 @@ MONGODB_URI=mongodb://127.0.0.1:27017/campusconnect
 Generate a unique `JWT_SECRET` of at least 32 bytes for your environment; do not use a committed or shared value in production. An unset `MONGODB_URI` uses the non-persistent in-memory store only in development. A configured but unreachable database causes startup to fail rather than falling back to memory.
 *(If using MongoDB Atlas, replace `MONGODB_URI` with your Atlas connection string).*
 
-For production deployments, create the declared schema indexes as a deployment step with `npm run db:indexes` before starting the API. See [backend database operations](./backend/README.md#database-operations) for index management and backup/restore guidance.
+For production, also configure a separate `MFA_ENCRYPTION_KEY` of at least 32 bytes and set `TRUST_PROXY_HOPS` to the trusted TLS proxy count. See [backend security and deployment](./backend/README.md#security-and-deployment) for HTTPS, CORS, token, and rate-limit requirements. Create declared schema indexes with `npm run db:indexes` before starting the API; see [database operations](./backend/README.md#database-operations) for index management and backup/restore guidance.
 
 #### Seed Demo Data (Optional)
 ```bash
-npm run seed
+npm run seed -- --allow-destructive
 ```
+Only run the seed command against an isolated development database. It deletes existing demo collections and refuses to run in production.
 
 #### Run Backend Server
 ```bash
@@ -72,7 +73,7 @@ The application runs on `http://localhost:5173`.
 
 ## Pre-Configured Demo Accounts
 
-Use the quick-switch demo buttons on the login screen or sign in with:
+For local development only, sign in with:
 
 | Role | Email | Password |
 | :--- | :--- | :--- |

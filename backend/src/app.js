@@ -1,7 +1,6 @@
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
-import cookieParser from 'cookie-parser'
 import { apiRateLimiter } from './middleware/rateLimit.js'
 import requestLogger from './middleware/requestLogger.js'
 import { validateJsonObject } from './middleware/validate.js'
@@ -22,12 +21,16 @@ import accountRoutes from './routes/accountRoutes.js'
 import { notFoundHandler, errorHandler } from './middleware/error.js'
 
 const app = express()
+app.disable('x-powered-by')
 
 const trustProxyHops = process.env.TRUST_PROXY_HOPS === undefined
   ? 0
   : Number(process.env.TRUST_PROXY_HOPS)
 if (!Number.isInteger(trustProxyHops) || trustProxyHops < 0) {
   throw new Error('TRUST_PROXY_HOPS must be a non-negative integer.')
+}
+if (process.env.NODE_ENV === 'production' && trustProxyHops < 1) {
+  throw new Error('Production requires TRUST_PROXY_HOPS to trust the TLS-terminating reverse proxy.')
 }
 app.set('trust proxy', trustProxyHops)
 
@@ -40,15 +43,28 @@ if (!clientOrigin) {
 
 // Security Headers & Cross-Origin Configuration
 app.use(requestLogger)
-app.use(helmet())
+app.use(helmet({
+  strictTransportSecurity: { maxAge: 31536000, includeSubDomains: true }
+}))
 app.use(cors({
   origin: clientOrigin,
-  credentials: true,
+  credentials: false,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }))
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  if (process.env.NODE_ENV === 'production' && !req.secure) {
+    return res.status(426).json({
+      success: false,
+      code: 'HTTPS_REQUIRED',
+      error: 'HTTPS is required.',
+      message: 'HTTPS is required.'
+    })
+  }
+  return next()
+})
 app.use('/api', apiRateLimiter)
-app.use(cookieParser())
 app.use(express.json({ limit: '5mb' }))
 app.use(express.urlencoded({ extended: true, limit: '5mb' }))
 app.use('/api', validateJsonObject)

@@ -3,6 +3,7 @@ import User from '../models/User.js'
 import { isDatabaseConnected } from '../config/db.js'
 import { store } from '../store.js'
 import { JWT_SECRET } from '../config/secrets.js'
+import { toSafeUser } from '../utils/safeUser.js'
 
 export async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization
@@ -32,7 +33,7 @@ export async function requireAuth(req, res, next) {
     if (!user || user.isActive === false) {
       return res.status(401).json({ success: false, error: 'User not found or inactive', message: 'User not found or inactive' })
     }
-    req.user = user
+    req.user = toSafeUser(user)
     return next()
   } catch (error) {
     return next(error)

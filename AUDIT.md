@@ -5,7 +5,7 @@ CampusConnect is an enterprise-grade Smart Campus Placement & Opportunity Manage
 
 The application features a complete **Layered MVC + Service Architecture**:
 - **Presentation Layer**: React (Vite) with responsive SaaS-style visual system, role-tailored dashboards (Student, Placement Officer, Admin), real-time notifications via Socket.IO client, and state management via Zustand.
-- **API & Application Layer**: Modular Express 5 application with dedicated route modules, controllers, pure business logic services, Multer file handling, Helmet security headers, cookie parser, and JWT role-based authorization middleware.
+- **API & Application Layer**: Modular Express 5 application with dedicated route modules, controllers, pure business logic services, Multer file handling, Helmet security headers, and JWT role-based authorization middleware.
 - **Data & Persistence Layer**: 14 Mongoose models with field validation, required/default values, uniqueness constraints, query-focused indexes, and timestamped audit logs.
 - **Background Automation**: Hourly node-cron deadline reminder job dispatching automated 72h / 24h deadline alerts and auto-closing expired drives.
 
@@ -19,6 +19,14 @@ The application features a complete **Layered MVC + Service Architecture**:
 - Bearer JWT token generation, signed validation, and active user verification
 - Strict server-side route protection (`requireAuth`, `requireRole`)
 - Demographic student onboarding with automated `StudentProfile` creation
+
+### Security Deployment Notes
+- Passwords are stored as bcrypt hashes; route validation limits new passwords to bcrypt's 72-byte input limit.
+- The API validates request bodies and applies allowlists to sensitive mutations. Mongo query values are not accepted as raw filters.
+- Helmet protects API responses; the frontend sets a restrictive Content Security Policy and safely limits user-provided external links to HTTP(S).
+- Authentication uses bearer tokens rather than cookies, so the current API does not require cookie-based CSRF tokens. Tokens are held in browser `localStorage`; preventing script injection remains critical.
+- Production requires configured signing and MFA encryption secrets, an exact CORS origin, and HTTPS through a trusted TLS-terminating proxy. The in-process rate limiter must be replaced with a shared store before running multiple API replicas.
+- Demo seeding is blocked in production and requires explicit destructive confirmation in development. See [backend security and deployment](./backend/README.md#security-and-deployment) for operational requirements.
 
 ### B. Student Module
 - Comprehensive Student Profile: personal details, academic metrics (CGPA, active backlogs, historical backlogs, branch, graduation batch, semester), professional skills, projects, certifications, and GitHub/LinkedIn/Portfolio URLs.

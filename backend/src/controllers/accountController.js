@@ -47,8 +47,14 @@ export async function getSecuritySettings(req, res, next) {
 export async function changePassword(req, res, next) {
   try {
     const { currentPassword, newPassword } = req.body
-    if (!currentPassword || typeof newPassword !== 'string' || newPassword.length < 8) {
-      throw new AppError('Enter your current password and a new password of at least 8 characters.', 400)
+    if (
+      typeof currentPassword !== 'string' ||
+      currentPassword.length === 0 ||
+      typeof newPassword !== 'string' ||
+      newPassword.length < 8 ||
+      Buffer.byteLength(newPassword, 'utf8') > 72
+    ) {
+      throw new AppError('Enter your current password and a new password of 8 to 72 UTF-8 bytes.', 400)
     }
 
     const user = await findUser(getUserId(req), '+passwordHash')
