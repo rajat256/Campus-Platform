@@ -60,6 +60,9 @@ test('verified academic records cannot be changed through the student profile up
   const student = {
     _id: 'verified-student-profile-test',
     role: 'student',
+    name: 'Existing Student',
+    phone: '5551234',
+    collegeName: 'Existing College',
     isAcademicVerified: true,
     cgpa: 7.5,
     activeBacklogs: 0,
@@ -74,6 +77,9 @@ test('verified academic records cannot be changed through the student profile up
     await updateProfile({
       user: student,
       body: {
+        name: 'Updated Student',
+        phone: '',
+        collegeName: 'Updated College',
         cgpa: 9.5,
         activeBacklogs: 2,
         graduationBatch: 2028,
@@ -83,6 +89,9 @@ test('verified academic records cannot be changed through the student profile up
     }, response, (error) => { throw error })
 
     assert.equal(response.statusCode, 200)
+    assert.equal(student.name, 'Updated Student')
+    assert.equal(student.phone, '')
+    assert.equal(student.collegeName, 'Updated College')
     assert.equal(student.cgpa, 7.5)
     assert.equal(student.activeBacklogs, 0)
     assert.equal(student.graduationBatch, 2027)

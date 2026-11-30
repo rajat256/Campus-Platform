@@ -60,7 +60,7 @@ export async function updateProfile(req, res, next) {
       const user = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
       if (user) {
         if (name) user.name = name.trim()
-        if (phone) user.phone = phone.trim()
+        if (phone !== undefined) user.phone = phone.trim()
         if (skills !== undefined) user.skills = skills
         if (programmingLanguages !== undefined) user.programmingLanguages = programmingLanguages
         if (projects !== undefined) user.projects = projects
@@ -126,7 +126,7 @@ export async function updateProfile(req, res, next) {
 
     const userUpdates = {}
     if (name) userUpdates.name = name.trim()
-    if (phone) userUpdates.phone = phone.trim()
+    if (phone !== undefined) userUpdates.phone = phone.trim()
     if (Object.keys(userUpdates).length > 0) {
       await User.findByIdAndUpdate(req.user._id, userUpdates)
     }

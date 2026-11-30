@@ -327,16 +327,11 @@ export default function ProfileView({
           <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <GraduationCap className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              Academic Standing & Personal Credentials
+              Personal & Academic Details
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              These verified metrics feed directly into the automated company eligibility matching engine.
+              Edit your name, phone number, and college below. Verified academic records remain locked.
             </p>
-            {isVerified && (
-              <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-2">
-                Verified academic records are locked. Contact the placement department to request a correction.
-              </p>
-            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -389,6 +384,17 @@ export default function ProfileView({
                 placeholder="College Name"
                 className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition"
               />
+            </div>
+
+            <div className="md:col-span-2 border-t border-slate-100 dark:border-slate-800 pt-4">
+              <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                Academic Records
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                {isVerified
+                  ? 'These verified values are used for placement eligibility and can only be changed by the placement department.'
+                  : 'Update your academic details. The placement department will verify them.'}
+              </p>
             </div>
 
             <div>
