@@ -1,4 +1,4 @@
-import 'dotenv/config'
+import './config/loadEnvironment.js'
 import { createServer } from 'node:http'
 import { Server as SocketServer } from 'socket.io'
 import app from './app.js'
