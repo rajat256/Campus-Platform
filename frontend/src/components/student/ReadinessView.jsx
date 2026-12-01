@@ -23,132 +23,7 @@ import {
   ResponsiveContainer
 } from 'recharts'
 import { api } from '../../lib/api.js'
-
-// Technical Practice Problem Sets for Campus Placement Assessment
-const QUIZ_BANK = {
-  DSA: [
-    {
-      id: 'dsa_1',
-      question: 'What is the time complexity of searching in a balanced Binary Search Tree (AVL / Red-Black Tree)?',
-      options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'],
-      correctIndex: 1,
-      explanation: 'In a self-balancing binary search tree with n nodes, height is guaranteed to be O(log n), so lookups take O(log n).'
-    },
-    {
-      id: 'dsa_2',
-      question: 'Which algorithmic paradigm does Dijkstra’s shortest path algorithm use?',
-      options: ['Greedy Approach', 'Divide and Conquer', 'Dynamic Programming', 'Backtracking'],
-      correctIndex: 0,
-      explanation: 'Dijkstra chooses the minimum tentative distance node at each step using a min-heap, making it a canonical Greedy algorithm.'
-    },
-    {
-      id: 'dsa_3',
-      question: 'What data structure is optimal to implement an LRU (Least Recently Used) Cache with O(1) get and put operations?',
-      options: ['Stack + Array', 'Doubly Linked List + Hash Map', 'Binary Heap + Set', 'Trie + Hash Table'],
-      correctIndex: 1,
-      explanation: 'A Hash Map gives O(1) key-to-node lookups, while a Doubly Linked List allows O(1) removal and node relocation to the head.'
-    }
-  ],
-  'System Design': [
-    {
-      id: 'sd_1',
-      question: 'Which database isolation level prevents "Dirty Reads" but still allows "Non-repeatable Reads"?',
-      options: ['Read Uncommitted', 'Read Committed', 'Repeatable Read', 'Serializable'],
-      correctIndex: 1,
-      explanation: 'Read Committed guarantees that any data read was committed at the moment it is read, preventing dirty reads.'
-    },
-    {
-      id: 'sd_2',
-      question: 'What is the primary benefit of Consistent Hashing in distributed caching (e.g., Memcached cluster)?',
-      options: [
-        'Guarantees ACID transactions across nodes',
-        'Minimizes key reassignment when nodes are added or removed',
-        'Encrypts cache payloads in transit',
-        'Eliminates the need for memory replication'
-      ],
-      correctIndex: 1,
-      explanation: 'Consistent hashing remaps only k/N keys on average when a server node is added or removed, preventing cache storms.'
-    }
-  ],
-  DBMS: [
-    {
-      id: 'dbms_1',
-      question: 'What type of index is most suitable for high-selectivity range queries (e.g. WHERE salary BETWEEN 50000 AND 100000)?',
-      options: ['Hash Index', 'B+ Tree Index', 'Bitmap Index', 'Full-Text Index'],
-      correctIndex: 1,
-      explanation: 'B+ Tree leaves are linked sequentially, making range scans extremely efficient compared to hash indices.'
-    },
-    {
-      id: 'dbms_2',
-      question: 'What does the "I" in ACID properties of relational transactions ensure?',
-      options: ['Integrity', 'Immutability', 'Isolation', 'Indexing'],
-      correctIndex: 2,
-      explanation: 'Isolation ensures that concurrent transactions do not interfere with or observe each other’s partial intermediate state.'
-    }
-  ],
-  'Web Dev': [
-    {
-      id: 'web_1',
-      question: 'In Node.js event loop, which queue has highest priority and executes immediately after the current operation?',
-      options: ['check queue (setImmediate)', 'timers queue (setTimeout)', 'process.nextTick queue', 'poll queue (I/O)'],
-      correctIndex: 2,
-      explanation: 'process.nextTick queue is part of microtasks and runs immediately after the current operation before moving to the event loop phases.'
-    },
-    {
-      id: 'web_2',
-      question: 'How does React Virtual DOM optimize UI rendering performance?',
-      options: [
-        'By executing code directly on the GPU',
-        'By batching state updates and computing minimal DOM diffs before patching the real DOM',
-        'By caching HTML files in browser storage',
-        'By compiling JSX to WebAssembly'
-      ],
-      correctIndex: 1,
-      explanation: 'Reconciliation creates a virtual tree representation in memory and computes the minimal set of real DOM mutations.'
-    }
-  ],
-  'Core CS': [
-    {
-      id: 'core_1',
-      question: 'In Operating Systems, which of the following is NOT one of Coffman’s four conditions for Deadlock?',
-      options: ['Mutual Exclusion', 'Hold and Wait', 'Preemption Allowed', 'Circular Wait'],
-      correctIndex: 2,
-      explanation: 'Coffman requires "No Preemption" (resources cannot be forcibly taken). Preemption prevents deadlocks.'
-    },
-    {
-      id: 'core_2',
-      question: 'In TCP 3-Way Handshake, what is the sequence of control packets exchanged?',
-      options: ['SYN -> SYN-ACK -> ACK', 'ACK -> SYN -> FIN', 'SYN -> ACK -> RST', 'HELO -> READY -> ACK'],
-      correctIndex: 0,
-      explanation: 'Client sends SYN, server responds with SYN-ACK, client acknowledges with ACK to establish a reliable connection.'
-    }
-  ],
-  Aptitude: [
-    {
-      id: 'apt_1',
-      question: 'A train 240 m long passes a pole in 24 seconds. How long will it take to pass a platform 650 m long?',
-      options: ['65 seconds', '89 seconds', '72 seconds', '96 seconds'],
-      correctIndex: 1,
-      explanation: 'Speed = 240/24 = 10 m/s. Total distance for platform = 240 + 650 = 890 m. Time = 890 / 10 = 89 seconds.'
-    },
-    {
-      id: 'apt_2',
-      question: 'If two dice are thrown simultaneously, what is the probability of getting a sum of 8?',
-      options: ['5/36', '1/6', '7/36', '1/9'],
-      correctIndex: 0,
-      explanation: 'Pairs giving 8: (2,6), (3,5), (4,4), (5,3), (6,2) -> 5 outcomes out of 36. Probability = 5/36.'
-    }
-  ],
-  Behavioral: [
-    {
-      id: 'beh_1',
-      question: 'In the STAR interview response framework, what does the "A" stand for?',
-      options: ['Agreement', 'Action', 'Analysis', 'Ambition'],
-      correctIndex: 1,
-      explanation: 'STAR stands for Situation, Task, Action, and Result. Action explains the specific steps you personally took.'
-    }
-  ]
-}
+import { PRACTICE_QUESTIONS } from '../../lib/practiceQuestions.js'
 
 // Cheatsheet Guides
 const CHEATSHEETS = [
@@ -183,31 +58,33 @@ const CHEATSHEETS = [
 ]
 
 export default function ReadinessView({ onRefresh }) {
-  // Dynamic Checklist State for Live Real-Time Updating
   const [topics, setTopics] = useState([
-    { id: '1', title: 'Data Structures & Algorithms', category: 'DSA', completed: true, questions: 45 },
-    { id: '2', title: 'Object-Oriented Design & System Architecture', category: 'System Design', completed: true, questions: 18 },
-    { id: '3', title: 'Relational DBMS & SQL Query Optimization', category: 'DBMS', completed: false, questions: 22 },
-    { id: '4', title: 'RESTful API Engineering & Node.js Runtime', category: 'Web Dev', completed: true, questions: 30 },
-    { id: '5', title: 'Computer Networks & Operating Systems', category: 'Core CS', completed: false, questions: 25 },
-    { id: '6', title: 'Quantitative Aptitude & Logical Reasoning', category: 'Aptitude', completed: false, questions: 50 },
-    { id: '7', title: 'STAR Method Behavioral Interview Responses', category: 'Behavioral', completed: true, questions: 12 }
+    { id: '1', title: 'Data Structures & Algorithms', category: 'DSA', completed: false },
+    { id: '2', title: 'Object-Oriented Design & System Architecture', category: 'System Design', completed: false },
+    { id: '3', title: 'Relational DBMS & SQL Query Optimization', category: 'DBMS', completed: false },
+    { id: '4', title: 'RESTful API Engineering & Node.js Runtime', category: 'Web Dev', completed: false },
+    { id: '5', title: 'Computer Networks & Operating Systems', category: 'Core CS', completed: false },
+    { id: '6', title: 'Quantitative Aptitude & Logical Reasoning', category: 'Aptitude', completed: false },
+    { id: '7', title: 'STAR Method Behavioral Interview Responses', category: 'Behavioral', completed: false }
   ])
 
-  // Active Quiz Modal State
   const [activeQuizTopic, setActiveQuizTopic] = useState(null)
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
   const [selectedAnswers, setSelectedAnswers] = useState({})
+  const [assessmentResults, setAssessmentResults] = useState({})
   const [quizSubmitted, setQuizSubmitted] = useState(false)
   const [savingProgress, setSavingProgress] = useState(false)
   const [quizError, setQuizError] = useState('')
 
-  // Cheatsheet Modal State
   const [selectedCheatsheet, setSelectedCheatsheet] = useState(null)
 
-  // Live Score Calculator
   const completedCount = topics.filter((t) => t.completed).length
   const liveScore = Math.round((completedCount / topics.length) * 100)
+  const totalQuestionCount = Object.values(PRACTICE_QUESTIONS).reduce((total, questions) => total + questions.length, 0)
+  const unattemptedTopic = topics.find((topic) => !assessmentResults[topic.category])
+  const recommendedTopic = unattemptedTopic || topics.reduce((lowest, topic) => (
+    assessmentResults[topic.category].accuracy < assessmentResults[lowest.category].accuracy ? topic : lowest
+  ), topics[0])
 
   const toggleTopic = (id) => {
     setTopics((prev) =>
@@ -233,6 +110,16 @@ export default function ReadinessView({ onRefresh }) {
     setQuizSubmitted(true)
     setSavingProgress(true)
     setQuizError('')
+    const questions = PRACTICE_QUESTIONS[activeQuizTopic?.category] || []
+    const correct = questions.filter((question) => selectedAnswers[question.id] === question.correctIndex).length
+    const accuracy = questions.length ? Math.round((correct / questions.length) * 100) : 0
+    if (activeQuizTopic && questions.length) {
+      setAssessmentResults((previous) => ({
+        ...previous,
+        [activeQuizTopic.category]: { correct, total: questions.length, accuracy }
+      }))
+    }
+
     try {
       await api.updatePrepProgress({
         resourceId: activeQuizTopic?.category || 'General',
@@ -251,99 +138,122 @@ export default function ReadinessView({ onRefresh }) {
     }
   }
 
-  const categoryChartData = [
-    { name: 'DSA', score: topics.find((t) => t.category === 'DSA')?.completed ? 90 : 50 },
-    { name: 'System Design', score: topics.find((t) => t.category === 'System Design')?.completed ? 85 : 45 },
-    { name: 'DBMS', score: topics.find((t) => t.category === 'DBMS')?.completed ? 80 : 35 },
-    { name: 'Web Dev', score: topics.find((t) => t.category === 'Web Dev')?.completed ? 92 : 40 },
-    { name: 'Core CS', score: topics.find((t) => t.category === 'Core CS')?.completed ? 78 : 30 },
-    { name: 'Aptitude', score: topics.find((t) => t.category === 'Aptitude')?.completed ? 88 : 45 }
-  ]
+  const categoryChartData = topics
+    .filter((topic) => assessmentResults[topic.category])
+    .map((topic) => ({
+      name: topic.category,
+      score: assessmentResults[topic.category].accuracy
+    }))
 
-  const activeQuestions = activeQuizTopic ? (QUIZ_BANK[activeQuizTopic.category] || QUIZ_BANK.DSA) : []
+  const activeQuestions = activeQuizTopic ? (PRACTICE_QUESTIONS[activeQuizTopic.category] || []) : []
   const currentQ = activeQuestions[currentQuestionIndex]
+  const activeCorrectCount = activeQuestions.filter(
+    (question) => selectedAnswers[question.id] === question.correctIndex
+  ).length
+  const activeAccuracy = activeQuestions.length
+    ? Math.round((activeCorrectCount / activeQuestions.length) * 100)
+    : 0
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-7 animate-in fade-in duration-300">
       {quizError && <div className="portal-alert portal-alert-error" role="alert">{quizError}</div>}
-      {/* Hero Score Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-violet-900/60 via-indigo-950 to-slate-900 border border-violet-500/30 p-6 md:p-8 shadow-md">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-violet-800 to-slate-950 border border-indigo-400/30 p-6 md:p-8 shadow-xl shadow-indigo-950/15">
+        <div aria-hidden="true" className="absolute -right-12 -top-20 h-56 w-56 rounded-full bg-violet-300/10 blur-3xl" />
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/30">
-              <Sparkles className="w-3.5 h-3.5 text-violet-400" />
-              <span>Interactive Placement Readiness Engine</span>
+          <div className="space-y-3 relative z-10">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 text-violet-100 border border-white/15">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>Placement practice studio</span>
             </div>
             <h2 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
-              Prepare for Technical & HR Rounds
+              Build confidence for every interview round
             </h2>
-            <p className="text-sm text-slate-300 max-w-xl">
-              Solve interactive multiple-choice questions, read curated interview cheatsheets, and watch your readiness score elevate in real time.
+            <p className="text-sm text-indigo-100/80 max-w-2xl leading-relaxed">
+              Practice {totalQuestionCount} questions across technical, aptitude, and behavioral topics. Review explanations and track your latest quiz scores.
             </p>
           </div>
 
-          {/* Radial Metric */}
-          <div className="flex items-center gap-4 bg-slate-950/70 p-5 rounded-2xl border border-slate-800 shrink-0">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-500 to-violet-500 flex items-center justify-center font-extrabold text-xl text-white shadow-lg shadow-indigo-500/30">
+          <div className="relative z-10 flex items-center gap-4 bg-slate-950/35 p-4 md:p-5 rounded-2xl border border-white/15 backdrop-blur-sm shrink-0">
+            <div className="w-16 h-16 rounded-2xl bg-white text-indigo-700 flex items-center justify-center font-extrabold text-xl shadow-lg shadow-black/15">
               {liveScore}%
             </div>
-            <div>
-              <span className="text-xs text-slate-400 block">Overall Readiness</span>
-              <strong className="text-sm font-bold text-white">
-                {liveScore >= 75 ? '🔥 Placement Ready' : '⚡ Keep Practicing'}
+            <div className="min-w-36">
+              <span className="text-xs text-indigo-100/70 block">Practice plan</span>
+              <strong className="text-sm font-bold text-white block mt-0.5">
+                {completedCount === topics.length ? 'All modules complete' : 'Keep practicing'}
               </strong>
-              <span className="text-[10px] text-slate-400 block mt-0.5">
+              <span className="text-xs text-indigo-100/70 block mt-1">
                 {completedCount} of {topics.length} modules completed
               </span>
+              <div className="h-1.5 rounded-full bg-white/15 overflow-hidden mt-2.5">
+                <div className="h-full rounded-full bg-emerald-300 transition-all" style={{ width: `${liveScore}%` }} />
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Main Grid: Chart + Interactive Problem Sets */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Category Strength Chart */}
-        <div className="lg:col-span-1 p-6 rounded-3xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-1 p-6 rounded-3xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">Category Proficiency</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Live competency distribution across assessment topics</p>
-
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={categoryChartData} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" className="dark:opacity-20" />
-                  <XAxis type="number" domain={[0, 100]} stroke="#94a3b8" fontSize={10} />
-                  <YAxis type="category" dataKey="name" stroke="#94a3b8" fontSize={11} width={85} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#1e293b',
-                      borderColor: '#334155',
-                      borderRadius: '8px',
-                      color: '#ffffff',
-                      fontSize: '12px'
-                    }}
-                  />
-                  <Bar dataKey="score" fill="#818cf8" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Latest quiz accuracy</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Based on your latest submitted attempt in each topic</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                {categoryChartData.length}/{topics.length} tried
+              </span>
             </div>
+
+            {categoryChartData.length ? (
+              <div className="h-64 w-full mt-4">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={categoryChartData} layout="vertical" margin={{ left: 4, right: 12 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" className="dark:opacity-20" />
+                    <XAxis type="number" domain={[0, 100]} stroke="#94a3b8" fontSize={11} tickFormatter={(value) => `${value}%`} />
+                    <YAxis type="category" dataKey="name" stroke="#94a3b8" fontSize={11} width={95} />
+                    <Tooltip
+                      formatter={(value) => [`${value}%`, 'Latest accuracy']}
+                      contentStyle={{
+                        backgroundColor: '#1e293b',
+                        borderColor: '#334155',
+                        borderRadius: '12px',
+                        color: '#ffffff',
+                        fontSize: '12px'
+                      }}
+                    />
+                    <Bar dataKey="score" fill="#6366f1" radius={[0, 7, 7, 0]} maxBarSize={24} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="h-64 mt-4 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/40 flex flex-col items-center justify-center text-center px-6">
+                <div className="w-11 h-11 rounded-2xl bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center mb-3">
+                  <Award className="w-5 h-5" />
+                </div>
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Your score chart starts here</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs">Complete a practice quiz to see your actual accuracy by topic.</p>
+              </div>
+            )}
           </div>
 
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Recommended Next Step:</span>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Practice <strong>Relational DBMS</strong> and <strong>Operating Systems</strong> to reach 85%+ readiness for Tier-1 corporate drives.
+          <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Recommended next step</span>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              {assessmentResults[recommendedTopic.category]
+                ? `Retake ${recommendedTopic.title}; your latest accuracy is ${assessmentResults[recommendedTopic.category].accuracy}%.`
+                : `Start with ${recommendedTopic.title} to build your first topic score.`}
             </p>
           </div>
         </div>
 
-        {/* Interactive Topic Modules */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="xl:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">Interactive Modules & Problem Sets</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Click <strong>"Practice Now"</strong> to take an assessment, or toggle checkmarks manually.
+                Choose a topic to practice, then review your answers and explanations.
               </p>
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/20">
@@ -351,21 +261,23 @@ export default function ReadinessView({ onRefresh }) {
             </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {topics.map((t) => (
               <div
                 key={t.id}
-                className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${
+                className={`p-4 md:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:-translate-y-0.5 hover:shadow-md ${
                   t.completed
-                    ? 'bg-white dark:bg-slate-900/80 border-emerald-300 dark:border-emerald-500/40 text-slate-800 dark:text-slate-200 shadow-xs'
-                    : 'bg-white/80 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
+                    ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60 text-slate-800 dark:text-slate-200 shadow-sm'
+                    : 'bg-white dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-indigo-300 dark:hover:border-indigo-700'
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => toggleTopic(t.id)}
-                    className="cursor-pointer"
+                    aria-label={`${t.completed ? 'Mark incomplete' : 'Mark complete'}: ${t.title}`}
+                    aria-pressed={t.completed}
+                    className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
                     title={t.completed ? 'Mark as incomplete' : 'Mark as complete'}
                   >
                     {t.completed ? (
@@ -376,21 +288,30 @@ export default function ReadinessView({ onRefresh }) {
                   </button>
 
                   <div>
-                    <h4 className={`text-xs font-bold ${t.completed ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                       {t.title}
                     </h4>
-                    <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-semibold">{t.category}</span>
-                      <span>•</span>
-                      <span>{t.questions} questions curated</span>
+                    <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">{t.category}</span>
+                      <span>{PRACTICE_QUESTIONS[t.category].length} practice questions</span>
+                      {assessmentResults[t.category] && (
+                        <span className="font-semibold text-indigo-600 dark:text-indigo-300">
+                          Latest: {assessmentResults[t.category].accuracy}%
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-auto">
+                <div className="flex items-center gap-3 self-end sm:self-auto">
+                  <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <Clock className="w-3.5 h-3.5" />
+                    {PRACTICE_QUESTIONS[t.category].length * 2} min
+                  </span>
                   <button
+                    type="button"
                     onClick={() => startQuiz(t)}
-                    className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-sm shadow-indigo-600/20 transition flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
                   >
                     <Code2 className="w-3.5 h-3.5" />
                     <span>Practice Now</span>
@@ -453,46 +374,83 @@ export default function ReadinessView({ onRefresh }) {
       {/* Interactive Assessment Modal */}
       {activeQuizTopic && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            {/* Modal Header */}
-            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/60">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-500/20 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                  <Award className="w-5 h-5" />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="practice-assessment-title"
+            className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+          >
+            <div className="p-5 md:p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-500/20 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                    <Award className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 id="practice-assessment-title" className="text-base font-bold text-slate-900 dark:text-white">
+                      {activeQuizTopic.title} Practice Assessment
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {activeQuestions.length} questions · About {activeQuestions.length * 2} minutes
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    {activeQuizTopic.title} Practice Assessment
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Question {currentQuestionIndex + 1} of {activeQuestions.length}
-                  </p>
-                </div>
+
+                <button
+                  type="button"
+                  aria-label="Close assessment"
+                  onClick={() => setActiveQuizTopic(null)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
-              <button
-                onClick={() => setActiveQuizTopic(null)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="mt-4">
+                <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-2">
+                  <span>Question {currentQuestionIndex + 1} of {activeQuestions.length}</span>
+                  <span>{Object.keys(selectedAnswers).length} answered</span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Assessment progress"
+                  aria-valuemin={0}
+                  aria-valuemax={activeQuestions.length}
+                  aria-valuenow={currentQuestionIndex + 1}
+                  className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
+                >
+                  <div
+                    className="h-full rounded-full bg-indigo-500 transition-all"
+                    style={{ width: `${((currentQuestionIndex + 1) / activeQuestions.length) * 100}%` }}
+                  />
+                </div>
+              </div>
             </div>
 
-            {/* Modal Body: Question & Options */}
-            <div className="p-6 overflow-y-auto space-y-6 flex-1">
+            <div className="p-5 md:p-6 overflow-y-auto space-y-6 flex-1">
               {currentQ ? (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
-                    <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block mb-1">
-                      Problem #{currentQuestionIndex + 1}
+                  {quizSubmitted && (
+                    <div className="rounded-2xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50 dark:bg-indigo-950/40 p-4 flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-xs font-semibold text-indigo-800 dark:text-indigo-200">Assessment result</p>
+                        <p className="text-xs text-indigo-700 dark:text-indigo-300 mt-1">
+                          {activeCorrectCount} of {activeQuestions.length} correct
+                        </p>
+                      </div>
+                      <strong className="text-2xl text-indigo-700 dark:text-indigo-200">{activeAccuracy}%</strong>
+                    </div>
+                  )}
+                  <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
+                    <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block mb-2">
+                      Question {currentQuestionIndex + 1}
                     </span>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-relaxed">
+                    <h4 className="text-base font-bold text-slate-900 dark:text-white leading-relaxed">
                       {currentQ.question}
                     </h4>
                   </div>
 
-                  {/* Options */}
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     {currentQ.options.map((opt, optIdx) => {
                       const isSelected = selectedAnswers[currentQ.id] === optIdx
                       const isCorrect = optIdx === currentQ.correctIndex
@@ -509,16 +467,19 @@ export default function ReadinessView({ onRefresh }) {
                       }
 
                       return (
-                        <div
+                        <button
                           key={optIdx}
+                          type="button"
+                          aria-pressed={isSelected}
+                          disabled={quizSubmitted}
                           onClick={() => handleSelectAnswer(currentQ.id, optIdx)}
-                          className={`p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition ${style}`}
+                          className={`w-full text-left p-4 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition ${style} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-default`}
                         >
                           <div className="flex items-center gap-3">
-                            <span className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-xs font-bold text-slate-600 dark:text-slate-300">
+                            <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0">
                               {String.fromCharCode(65 + optIdx)}
                             </span>
-                            <span className="text-xs">{opt}</span>
+                            <span className="text-sm">{opt}</span>
                           </div>
 
                           {quizSubmitted && isCorrect && (
@@ -527,7 +488,7 @@ export default function ReadinessView({ onRefresh }) {
                           {quizSubmitted && isSelected && !isCorrect && (
                             <XCircle className="w-4 h-4 text-rose-500 shrink-0" />
                           )}
-                        </div>
+                        </button>
                       )
                     })}
                   </div>
@@ -548,9 +509,9 @@ export default function ReadinessView({ onRefresh }) {
               ) : null}
             </div>
 
-            {/* Modal Footer Controls */}
             <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/60">
               <button
+                type="button"
                 disabled={currentQuestionIndex === 0}
                 onClick={() => setCurrentQuestionIndex((prev) => Math.max(0, prev - 1))}
                 className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 disabled:opacity-40 cursor-pointer"
@@ -561,6 +522,7 @@ export default function ReadinessView({ onRefresh }) {
               <div className="flex items-center gap-2">
                 {currentQuestionIndex < activeQuestions.length - 1 ? (
                   <button
+                    type="button"
                     onClick={() => setCurrentQuestionIndex((prev) => prev + 1)}
                     className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
                   >
@@ -568,6 +530,7 @@ export default function ReadinessView({ onRefresh }) {
                   </button>
                 ) : !quizSubmitted ? (
                   <button
+                    type="button"
                     onClick={handleFinishQuiz}
                     disabled={savingProgress}
                     className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/30 transition flex items-center gap-1.5 cursor-pointer"
@@ -577,6 +540,7 @@ export default function ReadinessView({ onRefresh }) {
                   </button>
                 ) : (
                   <button
+                    type="button"
                     onClick={() => setActiveQuizTopic(null)}
                     className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition cursor-pointer"
                   >
