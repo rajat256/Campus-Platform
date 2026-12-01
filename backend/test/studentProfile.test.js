@@ -18,6 +18,12 @@ function createResponse() {
   }
 }
 
+test('in-memory demo student starts without preloaded projects', () => {
+  const demoStudent = store.users.find((user) => user._id === 'user-arjun')
+
+  assert.deepEqual(demoStudent.projects, [])
+})
+
 test('student profile updates persist empty collections and department selection', async () => {
   const previousUsers = store.users
   const student = {

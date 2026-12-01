@@ -31,9 +31,7 @@ export const store = {
       isAcademicVerified: true,
       skills: ['JavaScript', 'React', 'Node.js', 'Python', 'MongoDB'],
       programmingLanguages: ['JavaScript', 'Python', 'C++'],
-      projects: [
-        { title: 'CampusConnect Placement Platform', description: 'Full-stack placement portal', techStack: ['React', 'Node.js', 'MongoDB'] }
-      ],
+      projects: [],
       resume: {
         url: 'https://example.com/resumes/arjun-rao-resume.pdf',
         fileName: 'Arjun_Rao_Resume.pdf',

@@ -119,19 +119,7 @@ async function seedDatabase() {
         verifiedAt: new Date(),
         skills: ['JavaScript', 'React', 'Node.js', 'Express', 'MongoDB', 'Python'],
         programmingLanguages: ['JavaScript', 'Python', 'C++', 'Java'],
-        projects: [
-          {
-            title: 'CampusConnect Placement Portal',
-            description: 'A comprehensive campus placement management platform built on MERN stack with automated eligibility checking.',
-            techStack: ['React', 'Node.js', 'MongoDB', 'Tailwind CSS'],
-            githubUrl: 'https://github.com/example/campusconnect'
-          },
-          {
-            title: 'Real-time Chat Engine',
-            description: 'Scalable WebSocket messaging application with room subscription.',
-            techStack: ['Node.js', 'Socket.IO', 'Redis']
-          }
-        ],
+        projects: [],
         githubUrl: 'https://github.com/arjunrao',
         linkedinUrl: 'https://linkedin.com/in/arjunrao',
         resume: {
@@ -157,13 +145,7 @@ async function seedDatabase() {
         verifiedAt: new Date(),
         skills: ['TypeScript', 'React', 'Docker', 'PostgreSQL', 'Golang'],
         programmingLanguages: ['TypeScript', 'Golang', 'Java'],
-        projects: [
-          {
-            title: 'Distributed Task Queue',
-            description: 'High-throughput async job processor with priority scheduling.',
-            techStack: ['Golang', 'Docker', 'Redis']
-          }
-        ],
+        projects: [],
         githubUrl: 'https://github.com/snehapatel',
         linkedinUrl: 'https://linkedin.com/in/snehapatel',
         resume: {
