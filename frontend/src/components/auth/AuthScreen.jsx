@@ -6,7 +6,10 @@ import {
   Lock,
   Mail,
   Sun,
-  Moon
+  Moon,
+  GraduationCap,
+  UserCheck,
+  ShieldCheck
 } from 'lucide-react'
 import { useThemeStore } from '../../store/themeStore.js'
 
@@ -24,9 +27,23 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
   const [submitting, setSubmitting] = useState(false)
   const [mfaChallengeToken, setMfaChallengeToken] = useState('')
   const [mfaCode, setMfaCode] = useState('')
+  const [validationError, setValidationError] = useState('')
+
+  const fillDemoCredentials = (demoEmail) => {
+    if (submitting) return
+    setEmail(demoEmail)
+    setPassword('password123')
+    setValidationError('')
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (submitting) return
+    if (!isRegister && !mfaChallengeToken && (!email.trim() || !password)) {
+      setValidationError('Enter your institutional email and password to continue.')
+      return
+    }
+    setValidationError('')
     setSubmitting(true)
     try {
       if (isRegister) {
@@ -70,7 +87,7 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
         )}
       </button>
 
-      <div className="w-full max-w-5xl rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 backdrop-blur-xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 transition-colors">
+      <div className="w-full max-w-6xl lg:min-h-[560px] rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 backdrop-blur-xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 transition-colors">
         {/* Left Side: Brand & Feature Highlights */}
         <div className="p-8 md:p-12 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 text-white flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
           <div>
@@ -130,9 +147,58 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
             </p>
           </div>
 
-          {error && (
+          {(error || validationError) && (
             <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs">
-              {error}
+              {error || validationError}
+            </div>
+          )}
+
+          {/* Demo credential autofill */}
+          {!mfaChallengeToken && !isRegister && (
+            <div className="mb-6 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-2.5 uppercase tracking-wider">
+                Demo accounts — select to fill credentials:
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => fillDemoCredentials('arjun@campusconnect.edu')}
+                  disabled={submitting}
+                  className="p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-white dark:bg-indigo-950/30 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-left transition group cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <div className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 mb-0.5">
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    <span className="text-xs font-bold">Student</span>
+                  </div>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">Arjun Rao</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => fillDemoCredentials('officer@campusconnect.edu')}
+                  disabled={submitting}
+                  className="p-2.5 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-emerald-950/30 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 text-left transition group cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 mb-0.5">
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span className="text-xs font-bold">Officer</span>
+                  </div>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">Dr. Priya</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => fillDemoCredentials('admin@campusconnect.edu')}
+                  disabled={submitting}
+                  className="p-2.5 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-white dark:bg-amber-950/30 hover:border-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/30 text-left transition group cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 mb-0.5">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span className="text-xs font-bold">Admin</span>
+                  </div>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">Vikram Mehta</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -241,10 +307,14 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
                 <input
                   type="email"
                   required
+                  autoComplete="username"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value)
+                    setValidationError('')
+                  }}
                   placeholder="student@campusconnect.edu"
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
             </div>
@@ -257,9 +327,13 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
                   type="password"
                   required
                   minLength={isRegister ? 8 : undefined}
+                  autoComplete={isRegister ? 'new-password' : 'current-password'}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    setValidationError('')
+                  }}
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
             </div>

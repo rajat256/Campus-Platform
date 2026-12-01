@@ -70,6 +70,8 @@ npm run dev
 ```
 The application runs on `http://localhost:5173`.
 
+Alternatively, after configuring the backend `.env`, run `npm run dev` from the repository root to start the API first and then the frontend.
+
 ---
 
 ## Pre-Configured Demo Accounts
