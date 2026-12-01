@@ -61,7 +61,28 @@ export async function updateProfile(req, res, next) {
 
     if (!isDatabaseConnected()) {
       const user = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
+      let academicChanged = false
       if (user) {
+        const normalizedDepartmentCode = departmentCode === undefined
+          ? undefined
+          : String(departmentCode).toUpperCase().trim()
+        const department = normalizedDepartmentCode === undefined
+          ? undefined
+          : store.departments.find((item) => item.code === normalizedDepartmentCode)
+        if (normalizedDepartmentCode !== undefined && !department) {
+          throw new AppError('Department not found.', 400)
+        }
+
+        academicChanged = (
+          (cgpa !== undefined && Number(cgpa) !== Number(user.cgpa)) ||
+          (activeBacklogs !== undefined && Number(activeBacklogs) !== Number(user.activeBacklogs)) ||
+          (historicalBacklogs !== undefined && Number(historicalBacklogs) !== Number(user.historicalBacklogs)) ||
+          (branch !== undefined && branch !== user.branch) ||
+          (graduationBatch !== undefined && Number(graduationBatch) !== Number(user.graduationBatch)) ||
+          (normalizedDepartmentCode !== undefined &&
+            normalizedDepartmentCode !== String(user.departmentCode || user.department?.code || '').toUpperCase())
+        )
+
         if (name) user.name = name.trim()
         if (phone !== undefined) user.phone = phone.trim()
         if (skills !== undefined) user.skills = skills
@@ -74,24 +95,43 @@ export async function updateProfile(req, res, next) {
         if (portfolioUrl !== undefined) user.portfolioUrl = portfolioUrl
         if (collegeName !== undefined) user.collegeName = collegeName
         if (currentSemester !== undefined) user.currentSemester = Number(currentSemester)
-        if (!user.isAcademicVerified) {
-          if (cgpa !== undefined) user.cgpa = Number(cgpa)
-          if (activeBacklogs !== undefined) user.activeBacklogs = Number(activeBacklogs)
-          if (historicalBacklogs !== undefined) user.historicalBacklogs = Number(historicalBacklogs)
-          if (branch !== undefined) user.branch = branch
-          if (graduationBatch !== undefined) user.graduationBatch = Number(graduationBatch)
-          if (departmentCode !== undefined) {
-            const code = String(departmentCode).toUpperCase().trim()
-            const department = store.departments.find((item) => item.code === code)
-            if (!department) throw new AppError('Department not found.', 400)
-            user.departmentCode = code
-            user.department = { ...department }
+        if (cgpa !== undefined) user.cgpa = Number(cgpa)
+        if (activeBacklogs !== undefined) user.activeBacklogs = Number(activeBacklogs)
+        if (historicalBacklogs !== undefined) user.historicalBacklogs = Number(historicalBacklogs)
+        if (branch !== undefined) user.branch = branch
+        if (graduationBatch !== undefined) user.graduationBatch = Number(graduationBatch)
+        if (department !== undefined) {
+          user.departmentCode = normalizedDepartmentCode
+          user.department = { ...department }
+        }
+        if (user.profile && typeof user.profile === 'object') {
+          if (cgpa !== undefined) user.profile.cgpa = user.cgpa
+          if (activeBacklogs !== undefined) user.profile.activeBacklogs = user.activeBacklogs
+          if (historicalBacklogs !== undefined) user.profile.historicalBacklogs = user.historicalBacklogs
+          if (branch !== undefined) user.profile.branch = user.branch
+          if (graduationBatch !== undefined) user.profile.graduationBatch = user.graduationBatch
+          if (department !== undefined) user.profile.department = { ...department }
+        }
+        if (academicChanged) {
+          user.isAcademicVerified = false
+          user.verifiedBy = null
+          user.verifiedAt = null
+          if (user.profile && typeof user.profile === 'object') {
+            user.profile.isAcademicVerified = false
+            user.profile.verifiedBy = null
+            user.profile.verifiedAt = null
           }
         }
         if (careerPreferences !== undefined) user.careerPreferences = careerPreferences
       }
       const safeUser = toSafeUser(user)
-      return successResponse(res, { profile: safeUser, user: safeUser }, 'Profile updated successfully')
+      return successResponse(
+        res,
+        { profile: safeUser, user: safeUser },
+        academicChanged
+          ? 'Profile updated. Academic changes are pending placement department review.'
+          : 'Profile updated successfully'
+      )
     }
 
     const profile = await StudentProfile.findOne({ user: req.user._id })
@@ -111,19 +151,36 @@ export async function updateProfile(req, res, next) {
     if (collegeName !== undefined) profile.collegeName = collegeName
     if (currentSemester !== undefined) profile.currentSemester = Number(currentSemester)
 
-    if (!profile.isAcademicVerified) {
-      if (cgpa !== undefined) profile.cgpa = Number(cgpa)
-      if (activeBacklogs !== undefined) profile.activeBacklogs = Number(activeBacklogs)
-      if (historicalBacklogs !== undefined) profile.historicalBacklogs = Number(historicalBacklogs)
-      if (branch !== undefined) profile.branch = branch
-      if (graduationBatch !== undefined) profile.graduationBatch = Number(graduationBatch)
-      if (departmentCode !== undefined) {
-        const department = await Department.findOne({ code: String(departmentCode).toUpperCase().trim() })
-        if (!department) throw new AppError('Department not found.', 400)
-        profile.department = department._id
-      } else if (req.body.department !== undefined) {
-        profile.department = req.body.department
-      }
+    const department = departmentCode === undefined
+      ? null
+      : await Department.findOne({ code: String(departmentCode).toUpperCase().trim() })
+    if (departmentCode !== undefined && !department) {
+      throw new AppError('Department not found.', 400)
+    }
+
+    const academicChanged = (
+      (cgpa !== undefined && Number(cgpa) !== Number(profile.cgpa)) ||
+      (activeBacklogs !== undefined && Number(activeBacklogs) !== Number(profile.activeBacklogs)) ||
+      (historicalBacklogs !== undefined && Number(historicalBacklogs) !== Number(profile.historicalBacklogs)) ||
+      (branch !== undefined && branch !== profile.branch) ||
+      (graduationBatch !== undefined && Number(graduationBatch) !== Number(profile.graduationBatch)) ||
+      (department !== null && String(department._id) !== String(profile.department))
+    )
+
+    if (cgpa !== undefined) profile.cgpa = Number(cgpa)
+    if (activeBacklogs !== undefined) profile.activeBacklogs = Number(activeBacklogs)
+    if (historicalBacklogs !== undefined) profile.historicalBacklogs = Number(historicalBacklogs)
+    if (branch !== undefined) profile.branch = branch
+    if (graduationBatch !== undefined) profile.graduationBatch = Number(graduationBatch)
+    if (department !== null) {
+      profile.department = department._id
+    } else if (req.body.department !== undefined) {
+      profile.department = req.body.department
+    }
+    if (academicChanged) {
+      profile.isAcademicVerified = false
+      profile.verifiedBy = null
+      profile.verifiedAt = null
     }
 
     await profile.save()
@@ -137,7 +194,13 @@ export async function updateProfile(req, res, next) {
 
     const updatedUser = toSafeUser(await User.findById(req.user._id))
     const updated = await StudentProfile.findById(profile._id).populate('department')
-    return successResponse(res, { profile: updated, user: updatedUser }, 'Profile updated successfully')
+    return successResponse(
+      res,
+      { profile: updated, user: updatedUser },
+      academicChanged
+        ? 'Profile updated. Academic changes are pending placement department review.'
+        : 'Profile updated successfully'
+    )
   } catch (err) {
     next(err)
   }

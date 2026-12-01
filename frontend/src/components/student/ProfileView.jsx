@@ -309,7 +309,7 @@ export default function ProfileView({
           <div className="flex items-center gap-2.5 min-w-0">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="min-w-0">
-              <strong>Academic Records Verified:</strong> Your CGPA ({cgpa}) and backlog status are verified by the placement department. You are eligible to apply for matching corporate drives.
+              <strong>Academic Records Verified:</strong> Your current records are approved. Saving a correction will send them for review again, and placement eligibility will pause until approval.
             </span>
           </div>
           <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 shrink-0 sm:self-auto self-start">
@@ -334,7 +334,7 @@ export default function ProfileView({
               Personal & Academic Details
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Edit your name, phone number, and college below. Verified academic records remain locked.
+              Edit your personal and academic details. Changes to verified academic records are reviewed again by the placement department.
             </p>
           </div>
 
@@ -396,7 +396,7 @@ export default function ProfileView({
               </h4>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {isVerified
-                  ? 'These verified values are used for placement eligibility and can only be changed by the placement department.'
+                  ? 'Correct any value that is inaccurate. Saving a change will return these records to pending verification.'
                   : 'Update your academic details. The placement department will verify them.'}
               </p>
             </div>
@@ -411,11 +411,10 @@ export default function ProfileView({
                   step="0.01"
                   min="0"
                   max="10"
-                  required={!isVerified}
-                  disabled={isVerified}
+                  required
                   value={cgpa}
                   onChange={(e) => setCgpa(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition"
                 />
                 <span className="absolute right-3.5 top-2.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
                   / 10.0
@@ -429,11 +428,13 @@ export default function ProfileView({
               </label>
               <input
                 type="number"
+                step="1"
                 min="0"
-                disabled={isVerified}
+                max="100"
+                required
                 value={activeBacklogs}
                 onChange={(e) => setActiveBacklogs(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition disabled:opacity-70 disabled:cursor-not-allowed"
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition"
               />
             </div>
 
@@ -443,13 +444,13 @@ export default function ProfileView({
               </label>
               <select
                 value={departmentCode}
-                disabled={isVerified}
+                required
                 onChange={(e) => {
                   const code = e.target.value
                   setDepartmentCode(code)
                   setBranch(e.target.selectedOptions[0]?.textContent.replace(/\s*\([^)]*\)$/, '') || '')
                 }}
-                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition disabled:opacity-70 disabled:cursor-not-allowed"
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition"
               >
                 <option value="">Select department</option>
                 <option value="CSE">Computer Science & Engineering (CSE)</option>
@@ -466,11 +467,13 @@ export default function ProfileView({
               </label>
               <input
                 type="number"
-                required={!isVerified}
-                disabled={isVerified}
+                min="2000"
+                max="2200"
+                step="1"
+                required
                 value={graduationBatch}
                 onChange={(e) => setGraduationBatch(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition disabled:opacity-70 disabled:cursor-not-allowed"
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition"
               />
             </div>
           </div>

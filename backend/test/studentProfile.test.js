@@ -86,8 +86,10 @@ test('student profile responses omit password and authentication secrets in memo
   }
 })
 
-test('verified academic records cannot be changed through the student profile update', async () => {
+test('changing verified academic records reopens placement review', async () => {
   const previousUsers = store.users
+  const previousDepartments = store.departments
+  const verifiedAt = '2026-10-12T10:00:00.000Z'
   const student = {
     _id: 'verified-student-profile-test',
     role: 'student',
@@ -95,8 +97,85 @@ test('verified academic records cannot be changed through the student profile up
     phone: '5551234',
     collegeName: 'Existing College',
     isAcademicVerified: true,
+    verifiedBy: 'placement-officer-1',
+    verifiedAt,
     cgpa: 7.5,
     activeBacklogs: 0,
+    historicalBacklogs: 1,
+    graduationBatch: 2027,
+    departmentCode: 'CSE',
+    branch: 'Computer Science & Engineering',
+    profile: {
+      isAcademicVerified: true,
+      verifiedBy: 'placement-officer-1',
+      verifiedAt,
+      cgpa: 7.5,
+      activeBacklogs: 0,
+      historicalBacklogs: 1,
+      graduationBatch: 2027,
+      department: { _id: 'dept-cse', code: 'CSE' },
+      branch: 'Computer Science & Engineering'
+    }
+  }
+  store.users = [student]
+  store.departments = [
+    { _id: 'dept-cse', code: 'CSE', name: 'Computer Science & Engineering' },
+    { _id: 'dept-it', code: 'IT', name: 'Information Technology' }
+  ]
+
+  try {
+    const response = createResponse()
+    await updateProfile({
+      user: student,
+      body: {
+        name: 'Updated Student',
+        phone: '',
+        collegeName: 'Updated College',
+        cgpa: 9.5,
+        activeBacklogs: 2,
+        historicalBacklogs: 3,
+        graduationBatch: 2028,
+        departmentCode: 'IT',
+        branch: 'Information Technology'
+      }
+    }, response, (error) => { throw error })
+
+    assert.equal(response.statusCode, 200)
+    assert.equal(student.name, 'Updated Student')
+    assert.equal(student.phone, '')
+    assert.equal(student.collegeName, 'Updated College')
+    assert.equal(student.cgpa, 9.5)
+    assert.equal(student.activeBacklogs, 2)
+    assert.equal(student.historicalBacklogs, 3)
+    assert.equal(student.graduationBatch, 2028)
+    assert.equal(student.departmentCode, 'IT')
+    assert.equal(student.branch, 'Information Technology')
+    assert.equal(student.isAcademicVerified, false)
+    assert.equal(student.verifiedBy, null)
+    assert.equal(student.verifiedAt, null)
+    assert.equal(student.profile.isAcademicVerified, false)
+    assert.equal(student.profile.cgpa, 9.5)
+    assert.equal(student.profile.department.code, 'IT')
+    assert.match(response.body.message, /pending placement department review/)
+  } finally {
+    store.users = previousUsers
+    store.departments = previousDepartments
+  }
+})
+
+test('saving unchanged academic details keeps existing verification', async () => {
+  const previousUsers = store.users
+  const verifiedAt = '2026-10-12T10:00:00.000Z'
+  const student = {
+    _id: 'unchanged-verified-student-profile-test',
+    role: 'student',
+    name: 'Existing Student',
+    isAcademicVerified: true,
+    verifiedBy: 'placement-officer-1',
+    verifiedAt,
+    cgpa: 7.5,
+    activeBacklogs: 0,
+    historicalBacklogs: 1,
     graduationBatch: 2027,
     departmentCode: 'CSE',
     branch: 'Computer Science & Engineering'
@@ -109,25 +188,20 @@ test('verified academic records cannot be changed through the student profile up
       user: student,
       body: {
         name: 'Updated Student',
-        phone: '',
-        collegeName: 'Updated College',
-        cgpa: 9.5,
-        activeBacklogs: 2,
-        graduationBatch: 2028,
-        departmentCode: 'IT',
-        branch: 'Information Technology'
+        cgpa: 7.5,
+        activeBacklogs: 0,
+        historicalBacklogs: 1,
+        graduationBatch: 2027,
+        departmentCode: 'CSE',
+        branch: 'Computer Science & Engineering'
       }
     }, response, (error) => { throw error })
 
     assert.equal(response.statusCode, 200)
     assert.equal(student.name, 'Updated Student')
-    assert.equal(student.phone, '')
-    assert.equal(student.collegeName, 'Updated College')
-    assert.equal(student.cgpa, 7.5)
-    assert.equal(student.activeBacklogs, 0)
-    assert.equal(student.graduationBatch, 2027)
-    assert.equal(student.departmentCode, 'CSE')
-    assert.equal(student.branch, 'Computer Science & Engineering')
+    assert.equal(student.isAcademicVerified, true)
+    assert.equal(student.verifiedBy, 'placement-officer-1')
+    assert.equal(student.verifiedAt, verifiedAt)
   } finally {
     store.users = previousUsers
   }
