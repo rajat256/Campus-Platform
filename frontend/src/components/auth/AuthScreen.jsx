@@ -6,10 +6,7 @@ import {
   Lock,
   Mail,
   Sun,
-  Moon,
-  GraduationCap,
-  UserCheck,
-  ShieldCheck
+  Moon
 } from 'lucide-react'
 import { useThemeStore } from '../../store/themeStore.js'
 
@@ -28,13 +25,6 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
   const [mfaChallengeToken, setMfaChallengeToken] = useState('')
   const [mfaCode, setMfaCode] = useState('')
   const [validationError, setValidationError] = useState('')
-
-  const fillDemoCredentials = (demoEmail) => {
-    if (submitting) return
-    setEmail(demoEmail)
-    setPassword('password123')
-    setValidationError('')
-  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -150,55 +140,6 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
           {(error || validationError) && (
             <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs">
               {error || validationError}
-            </div>
-          )}
-
-          {/* Demo credential autofill */}
-          {!mfaChallengeToken && !isRegister && (
-            <div className="mb-6 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-2.5 uppercase tracking-wider">
-                Demo accounts — select to fill credentials:
-              </span>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => fillDemoCredentials('arjun@campusconnect.edu')}
-                  disabled={submitting}
-                  className="p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-white dark:bg-indigo-950/30 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-left transition group cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  <div className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 mb-0.5">
-                    <GraduationCap className="w-3.5 h-3.5" />
-                    <span className="text-xs font-bold">Student</span>
-                  </div>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">Arjun Rao</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => fillDemoCredentials('officer@campusconnect.edu')}
-                  disabled={submitting}
-                  className="p-2.5 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-emerald-950/30 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 text-left transition group cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 mb-0.5">
-                    <UserCheck className="w-3.5 h-3.5" />
-                    <span className="text-xs font-bold">Officer</span>
-                  </div>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">Dr. Priya</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => fillDemoCredentials('admin@campusconnect.edu')}
-                  disabled={submitting}
-                  className="p-2.5 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-white dark:bg-amber-950/30 hover:border-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/30 text-left transition group cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 mb-0.5">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span className="text-xs font-bold">Admin</span>
-                  </div>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">Vikram Mehta</span>
-                </button>
-              </div>
             </div>
           )}
 
