@@ -9,6 +9,7 @@ import { store, createId } from '../store.js'
 import { checkEligibility } from '../services/eligibilityEngine.js'
 import { calculateOpportunityMatch } from '../services/recommendationService.js'
 import { notifyAndEmit } from '../services/notificationService.js'
+import { createStudentMonthlyActivity, getStudentActivityDateRange } from '../services/studentDashboardAnalytics.js'
 import { AppError, parsePaginationParams, successResponse, paginatedResponse } from '../utils/apiResponse.js'
 import { escapeRegex, parseQueryValue, parseSearchTerm } from '../utils/query.js'
 import { toSafeUser } from '../utils/safeUser.js'
@@ -202,16 +203,20 @@ export async function getDashboard(req, res, next) {
     if (!isDatabaseConnected()) {
       const student = store.users.find((u) => (u._id || u.id) === (req.user._id || req.user.id))
       const myApps = store.applications.filter((a) => (a.student?._id || a.student) === (req.user._id || req.user.id))
+      const publishedDrives = store.drives.filter((drive) =>
+        !drive.archivedAt && ['published', 'open'].includes(drive.status)
+      )
       return successResponse(res, {
         profileCompletion: 85,
         isAcademicVerified: true,
-        totalPublishedDrives: store.drives.filter((drive) => !drive.archivedAt).length,
+        totalPublishedDrives: publishedDrives.length,
         eligibleDrivesCount: store.drives.filter((drive) => !drive.archivedAt).length,
         totalApplications: myApps.length,
         shortlistedApplications: myApps.filter((a) => a.status === 'technical_interview').length,
         upcomingDeadlines: store.drives.filter((drive) => !drive.archivedAt).slice(0, 3),
         recentNotifications: store.notifications,
-        readinessScore: student?.readinessScore || 78
+        readinessScore: student?.readinessScore || 78,
+        activityByMonth: createStudentMonthlyActivity(store.drives, myApps)
       })
     }
 
@@ -221,10 +226,19 @@ export async function getDashboard(req, res, next) {
     }
 
     const now = new Date()
-    const [allPublishedDrives, myApplications, recentNotifications] = await Promise.all([
+    const { start: activityStart, end: activityEnd } = getStudentActivityDateRange(now)
+    const [allPublishedDrives, myApplications, recentNotifications, activityDrives] = await Promise.all([
       PlacementDrive.find({ status: { $in: ['published', 'open'] }, archivedAt: null }).populate('company', 'name logo').sort({ deadline: 1 }),
       Application.find({ student: req.user._id }),
-      Notification.find({ recipient: req.user._id }).sort({ createdAt: -1 }).limit(5)
+      Notification.find({ recipient: req.user._id }).sort({ createdAt: -1 }).limit(5),
+      PlacementDrive.find({
+        status: { $in: ['published', 'open', 'closed'] },
+        archivedAt: null,
+        $or: [
+          { publishedAt: { $gte: activityStart, $lt: activityEnd } },
+          { publishedAt: null, createdAt: { $gte: activityStart, $lt: activityEnd } }
+        ]
+      }).select('status publishedAt createdAt archivedAt').lean()
     ])
 
     let eligibleCount = 0
@@ -264,7 +278,8 @@ export async function getDashboard(req, res, next) {
       shortlistedApplications: shortlistedCount,
       upcomingDeadlines,
       recentNotifications,
-      readinessScore: profile.readinessScore || 0
+      readinessScore: profile.readinessScore || 0,
+      activityByMonth: createStudentMonthlyActivity(activityDrives, myApplications, now)
     })
   } catch (err) {
     next(err)

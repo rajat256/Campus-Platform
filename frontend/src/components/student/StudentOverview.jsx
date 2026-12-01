@@ -1,4 +1,4 @@
-import React from 'react'
+import { useEffect, useState } from 'react'
 import {
   Briefcase,
   Target,
@@ -14,14 +14,16 @@ import {
   MessageSquareText
 } from 'lucide-react'
 import {
-  AreaChart,
-  Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
+  Legend,
   Tooltip,
   ResponsiveContainer
 } from 'recharts'
+import { api } from '../../lib/api.js'
 
 export default function StudentOverview({
   user,
@@ -32,6 +34,25 @@ export default function StudentOverview({
   onNavigate,
   onOpenEligibility
 }) {
+  const [dashboardData, setDashboardData] = useState(null)
+  const [activityError, setActivityError] = useState('')
+
+  useEffect(() => {
+    let isMounted = true
+
+    api.getStudentDashboard()
+      .then((response) => {
+        if (isMounted) setDashboardData(response.data)
+      })
+      .catch((error) => {
+        if (isMounted) setActivityError(error.message || 'Could not load placement activity.')
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
   const eligibleDrives = drives.filter((d) => {
     const cgpa = Number(profile?.cgpa || 0)
     const minCgpa = Number(d.eligibility?.minimumCgpa ?? d.eligibility?.minCgpa ?? 6.0)
@@ -109,13 +130,8 @@ export default function StudentOverview({
     URL.revokeObjectURL(url)
   }
 
-  const monthlyTrendsData = [
-    { month: 'Aug', drives: 4, applications: 2 },
-    { month: 'Sep', drives: 8, applications: 5 },
-    { month: 'Oct', drives: 14, applications: 9 },
-    { month: 'Nov', drives: 12, applications: applications.length || 7 },
-    { month: 'Dec', drives: 18, applications: 12 }
-  ]
+  const monthlyTrendsData = dashboardData?.activityByMonth || []
+  const hasPlacementActivity = monthlyTrendsData.some((month) => month.drives > 0 || month.applications > 0)
 
   const quickShortcuts = [
     { view: 'Attendance', title: 'Attendance', description: 'Mark presence in training & drives', icon: CalendarClock, color: 'text-emerald-500 bg-emerald-500/10' },
@@ -189,7 +205,7 @@ export default function StudentOverview({
             <button
               key={sc.view}
               onClick={() => onNavigate(sc.view)}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-indigo-500/50 hover:shadow-md transition text-left group cursor-pointer"
+              className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-sm hover:-translate-y-0.5 hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:shadow-md transition duration-200 text-left group cursor-pointer"
             >
               <div className="flex items-center justify-between mb-2">
                 <div className={`p-2 rounded-xl ${sc.color}`}>
@@ -211,7 +227,7 @@ export default function StudentOverview({
       {/* KPI Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Readiness Card */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-indigo-500/40 shadow-xs transition">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-indigo-500/40 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition duration-200">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Interview Readiness</span>
             <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
@@ -233,7 +249,7 @@ export default function StudentOverview({
         </div>
 
         {/* Eligible Drives Card */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 shadow-xs transition">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition duration-200">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Eligible Drives</span>
             <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -250,7 +266,7 @@ export default function StudentOverview({
         </div>
 
         {/* Active Applications */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-violet-500/40 shadow-xs transition">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-violet-500/40 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition duration-200">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Submitted Applications</span>
             <div className="p-2 rounded-xl bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400">
@@ -269,7 +285,7 @@ export default function StudentOverview({
         </div>
 
         {/* Academic Standings */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-amber-500/40 shadow-xs transition">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-amber-500/40 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition duration-200">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Academic Standing</span>
             <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -287,9 +303,9 @@ export default function StudentOverview({
       </div>
 
       {/* Main Content: Recommended Drives & Live Chart */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 items-start gap-5">
         {/* Recommended Opportunities (2 Cols) */}
-        <div className="xl:col-span-2 space-y-4">
+        <div className="xl:col-span-2 min-w-0 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">Recommended Opportunities</h3>
@@ -309,7 +325,7 @@ export default function StudentOverview({
               return (
                 <div
                   key={drive._id}
-                  className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-sm hover:-translate-y-0.5 hover:border-indigo-200 dark:hover:border-indigo-500/40 hover:shadow-md transition duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="flex items-start gap-4">
                     <div className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-gradient-to-tr dark:from-indigo-600/30 dark:to-violet-600/30 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center font-bold text-indigo-600 dark:text-indigo-400 text-lg shrink-0">
@@ -357,48 +373,75 @@ export default function StudentOverview({
         </div>
 
         {/* Placement Season Activity Chart */}
-        <div className="p-6 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+        <div className="self-start min-w-0 p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Campus Placement Activity</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">Drives published vs student participation</p>
-
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={monthlyTrendsData}>
-                  <defs>
-                    <linearGradient id="colorDrives" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" className="dark:opacity-20" />
-                  <XAxis dataKey="month" stroke="#94a3b8" fontSize={12} />
-                  <YAxis stroke="#94a3b8" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#1e293b',
-                      borderColor: '#334155',
-                      borderRadius: '8px',
-                      color: '#ffffff',
-                      fontSize: '14px'
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="drives"
-                    stroke="#6366f1"
-                    fillOpacity={1}
-                    fill="url(#colorDrives)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Placement Activity</h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Published drives &amp; your applications</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                Last 6 months
+              </span>
             </div>
+
+            {activityError ? (
+              <p className="h-56 flex items-center justify-center text-center text-sm text-rose-600 dark:text-rose-400">
+                Activity data unavailable: {activityError}
+              </p>
+            ) : !dashboardData ? (
+              <p className="h-56 flex items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                Loading placement activity…
+              </p>
+            ) : !hasPlacementActivity ? (
+              <p className="h-56 flex items-center justify-center text-center text-sm text-slate-500 dark:text-slate-400">
+                No placement activity recorded in the last six months.
+              </p>
+            ) : (
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyTrendsData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} barCategoryGap="24%">
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#e2e8f0" className="dark:opacity-20" />
+                    <XAxis dataKey="month" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} tickLine={false} axisLine={false} />
+                    <Tooltip
+                      labelFormatter={(_, payload) => payload?.[0]?.payload?.period || ''}
+                      cursor={{ fill: 'rgba(99, 102, 241, 0.06)' }}
+                      contentStyle={{
+                        backgroundColor: '#1e293b',
+                        borderColor: '#334155',
+                        borderRadius: '8px',
+                        color: '#ffffff',
+                        fontSize: '14px'
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Bar
+                      dataKey="drives"
+                      name="Published drives"
+                      fill="#6366f1"
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={28}
+                    />
+                    <Bar
+                      dataKey="applications"
+                      name="Your applications"
+                      fill="#10b981"
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={28}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </div>
 
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-500 dark:text-slate-400">Total Placement Drives This Season</span>
-              <span className="font-bold text-slate-900 dark:text-white">{drives.length} Drives</span>
+              <span className="text-slate-500 dark:text-slate-400">Active Placement Drives</span>
+              <span className="rounded-lg bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-1 font-bold text-indigo-700 dark:text-indigo-300">
+                {dashboardData ? `${dashboardData.totalPublishedDrives} active` : activityError ? 'Unavailable' : 'Loading…'}
+              </span>
             </div>
           </div>
         </div>

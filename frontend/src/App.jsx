@@ -10,7 +10,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx'
 import { RouteStatusPage } from './components/RouteStatusPages.jsx'
 
 // Student Views
-const StudentDashboard = lazy(() => import('./components/student/StudentDashboard.jsx'))
+const StudentOverview = lazy(() => import('./components/student/StudentOverview.jsx'))
 const OpportunitiesView = lazy(() => import('./components/student/OpportunitiesView.jsx'))
 const ApplicationsView = lazy(() => import('./components/student/ApplicationsView.jsx'))
 const ReadinessView = lazy(() => import('./components/student/ReadinessView.jsx'))
@@ -595,7 +595,16 @@ export default function App() {
     switch (view) {
       case 'Overview':
         return user.role === 'student'
-          ? <StudentDashboard user={user} profile={profile} onNavigate={navigateToView} />
+          ? (
+            <StudentOverview
+              user={user}
+              profile={profile}
+              drives={drives}
+              applications={applications}
+              onNavigate={navigateToView}
+              onOpenEligibility={setSelectedDriveForEligibility}
+            />
+          )
           : overview
       case 'My Profile':
         return (
