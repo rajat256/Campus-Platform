@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useThemeStore } from '../../store/themeStore.js'
 import { getSafeExternalUrl } from '../../lib/safeUrl.js'
+import { createResumeViewUrl, isSupportedResumeUrl } from '../../lib/resumeUrl.js'
 
 export default function ProfileView({
   user,
@@ -197,7 +198,7 @@ export default function ProfileView({
     }
   }
 
-  const currentResume = profile?.resume || user?.resume || (resumeFile ? { fileName: resumeFile.name } : null)
+  const currentResume = profile?.resume || user?.resume || null
   const currentCoverLetter = profile?.coverLetter || user?.coverLetter || (coverLetterFile ? { fileName: coverLetterFile.name } : null)
   const safeGitHubUrl = getSafeExternalUrl(githubUrl)
   const safeLinkedInUrl = getSafeExternalUrl(linkedinUrl)
@@ -214,6 +215,23 @@ export default function ProfileView({
       await onUploadCoverLetter?.(formData)
     } finally {
       setUploadingCoverLetter(false)
+    }
+  }
+
+  const handleViewCurrentResume = () => {
+    const resumeViewUrl = createResumeViewUrl(currentResume?.url)
+    if (!resumeViewUrl) return
+
+    const link = document.createElement('a')
+    link.href = resumeViewUrl
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+
+    if (resumeViewUrl.startsWith('blob:')) {
+      window.setTimeout(() => URL.revokeObjectURL(resumeViewUrl), 60000)
     }
   }
 
@@ -784,7 +802,7 @@ export default function ProfileView({
           <div className="border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-indigo-500/50 rounded-2xl p-8 text-center transition bg-slate-50/50 dark:bg-slate-950/40">
             <Upload className="w-10 h-10 text-indigo-600 dark:text-indigo-400 mx-auto mb-3" />
             <div className="text-sm font-bold text-slate-900 dark:text-white">
-              {currentResume?.fileName || 'Upload Your Technical Resume'}
+              {(uploadingResume && resumeFile?.name) || currentResume?.fileName || 'Upload Your Technical Resume'}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               Supports PDF documents up to 5MB
@@ -802,12 +820,10 @@ export default function ProfileView({
                 />
               </label>
 
-              {currentResume && (
+              {isSupportedResumeUrl(currentResume?.url) && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (currentResume.url) window.open(currentResume.url, '_blank', 'noopener,noreferrer')
-                  }}
+                  onClick={handleViewCurrentResume}
                   className="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-300 dark:border-slate-700 transition flex items-center gap-2"
                 >
                   <Download className="w-3.5 h-3.5" />

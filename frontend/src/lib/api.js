@@ -49,12 +49,8 @@ export const api = {
   // Student specific
   getStudentProfile: () => client.get('/students/profile'),
   updateStudentProfile: (payload) => client.put('/students/profile', payload),
-  uploadResume: (formData) => client.post('/students/profile/resume', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  }),
-  uploadCoverLetter: (formData) => client.post('/students/profile/cover-letter', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  }),
+  uploadResume: (formData) => client.post('/students/profile/resume', formData),
+  uploadCoverLetter: (formData) => client.post('/students/profile/cover-letter', formData),
   getStudentDashboard: () => client.get('/students/dashboard'),
   getOpportunities: (params = {}) => client.get('/students/opportunities', { params }),
   checkEligibility: (driveId) => client.get(`/students/opportunities/${driveId}/eligibility`),
