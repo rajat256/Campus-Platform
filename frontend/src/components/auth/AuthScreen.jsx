@@ -23,6 +23,7 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
   const [graduationBatch, setGraduationBatch] = useState(2027)
   const [submitting, setSubmitting] = useState(false)
   const [mfaChallengeToken, setMfaChallengeToken] = useState('')
+  const [mfaMethod, setMfaMethod] = useState('authenticator')
   const [mfaCode, setMfaCode] = useState('')
   const [validationError, setValidationError] = useState('')
 
@@ -51,11 +52,15 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
         const result = await onVerifyMfa(mfaChallengeToken, mfaCode)
         if (result?.authenticated) {
           setMfaChallengeToken('')
+          setMfaMethod('authenticator')
           setMfaCode('')
         }
       } else {
         const result = await onLogin(email, password)
-        if (result?.requiresMfa) setMfaChallengeToken(result.challengeToken)
+        if (result?.requiresMfa) {
+          setMfaChallengeToken(result.challengeToken)
+          setMfaMethod(result.mfaMethod || 'authenticator')
+        }
       }
     } finally {
       setSubmitting(false)
@@ -130,7 +135,9 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {mfaChallengeToken
-                ? 'Enter the 6-digit code from your authenticator app'
+                ? mfaMethod === 'email'
+                  ? 'Enter the 6-digit code sent to your email'
+                  : 'Enter the 6-digit code from your authenticator app'
                 : isRegister
                 ? 'Register your academic profile to apply for placement drives'
                 : 'Enter your institutional email and password to sign in'}
@@ -146,7 +153,9 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {mfaChallengeToken ? (
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Authenticator code</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  {mfaMethod === 'email' ? 'Email verification code' : 'Authenticator code'}
+                </label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -296,6 +305,7 @@ export default function AuthScreen({ onLogin, onVerifyMfa, onRegister, error }) 
               type="button"
               onClick={() => {
                 setMfaChallengeToken('')
+                setMfaMethod('authenticator')
                 setMfaCode('')
               }}
               className="mt-4 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"

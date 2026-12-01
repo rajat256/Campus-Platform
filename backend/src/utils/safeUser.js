@@ -3,7 +3,12 @@ const SENSITIVE_USER_FIELDS = [
   'passwordResetToken',
   'passwordResetExpires',
   'mfaSecret',
-  'pendingMfaSecret'
+  'pendingMfaSecret',
+  'pendingMfaMethod',
+  'pendingMfaEmailCodeHash',
+  'pendingMfaEmailCodeExpiresAt',
+  'mfaEmailCodeHash',
+  'mfaEmailCodeExpiresAt'
 ]
 
 export function toSafeUser(user) {

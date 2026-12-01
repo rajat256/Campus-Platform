@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react'
-import { KeyRound, LockKeyhole, Shield, ShieldCheck, UserRound, X } from 'lucide-react'
+import { KeyRound, Mail, Shield, ShieldCheck, Smartphone, UserRound, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 
 export default function SettingsView({ user, profile, onEditProfile }) {
   const [tab, setTab] = useState('profile')
   const [security, setSecurity] = useState({ mfaEnabled: Boolean(user?.mfaEnabled) })
+  const [selectedMfaMethod, setSelectedMfaMethod] = useState('email')
   const [secret, setSecret] = useState('')
+  const [emailSetupPending, setEmailSetupPending] = useState(false)
+  const [disableEmailCodeSent, setDisableEmailCodeSent] = useState(false)
   const [code, setCode] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -20,14 +23,16 @@ export default function SettingsView({ user, profile, onEditProfile }) {
       .catch((requestError) => setError(requestError.message || 'Could not load security settings.'))
   }, [])
 
-  const beginSetup = async () => {
+  const beginSetup = async (method = selectedMfaMethod) => {
     setBusy(true)
     setError('')
     setMessage('')
     try {
-      const response = await api.beginMfaSetup()
-      setSecret(response.data?.secret || response.secret || '')
+      const response = await api.beginMfaSetup(method)
+      setSecret(method === 'authenticator' ? response.data?.secret || response.secret || '' : '')
+      setEmailSetupPending(method === 'email')
       setCode('')
+      if (method === 'email') setMessage('A verification code has been sent to your email.')
     } catch (requestError) {
       setError(requestError.message || 'Could not start multi-factor setup.')
     } finally {
@@ -42,12 +47,32 @@ export default function SettingsView({ user, profile, onEditProfile }) {
     setMessage('')
     try {
       await api.enableMfa(code)
-      setSecurity((current) => ({ ...current, mfaEnabled: true }))
+      setSecurity((current) => ({
+        ...current,
+        mfaEnabled: true,
+        mfaMethod: selectedMfaMethod
+      }))
       setSecret('')
+      setEmailSetupPending(false)
       setCode('')
       setMessage('Multi-factor authentication is enabled.')
     } catch (requestError) {
       setError(requestError.message || 'Could not verify the authenticator code.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const sendDisableEmailCode = async () => {
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      await api.sendMfaDisableCode()
+      setDisableEmailCodeSent(true)
+      setMessage('A verification code has been sent to your email.')
+    } catch (requestError) {
+      setError(requestError.message || 'Could not send an email verification code.')
     } finally {
       setBusy(false)
     }
@@ -60,9 +85,10 @@ export default function SettingsView({ user, profile, onEditProfile }) {
     setMessage('')
     try {
       await api.disableMfa({ currentPassword, code })
-      setSecurity((current) => ({ ...current, mfaEnabled: false }))
+      setSecurity((current) => ({ ...current, mfaEnabled: false, mfaMethod: 'authenticator' }))
       setCurrentPassword('')
       setCode('')
+      setDisableEmailCodeSent(false)
       setMessage('Multi-factor authentication has been disabled.')
     } catch (requestError) {
       setError(requestError.message || 'Could not disable multi-factor authentication.')
@@ -132,36 +158,109 @@ export default function SettingsView({ user, profile, onEditProfile }) {
       )}
 
       {tab === 'mfa' && (
-        <article className="settings-card">
-          <div className="settings-card-heading">
-            <div><h1>Multi-Factor Authentication</h1><p>Protect your account with a time-based code from an authenticator app.</p></div>
-            <span className={security.mfaEnabled ? 'portal-status-pill' : 'portal-status-neutral'}>{security.mfaEnabled ? 'Enabled' : 'Not enabled'}</span>
-          </div>
-          {security.mfaEnabled ? (
-            <form className="security-form" onSubmit={disableMfa}>
-              <p className="settings-note">A verification code will be required each time you sign in.</p>
-              <label>Current password<input type="password" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /></label>
-              <label>Authenticator code<input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label>
-              <button className="portal-danger-button" disabled={busy}>{busy ? 'Updating…' : 'Disable MFA'}</button>
-            </form>
-          ) : !secret ? (
-            <div className="security-setup-start">
-              <div className="security-info-icon"><LockKeyhole /></div>
-              <div><h2>Secure your account</h2><p>Set up an authenticator app such as Google Authenticator, Microsoft Authenticator, or 1Password.</p></div>
-              <button className="portal-primary" onClick={beginSetup} disabled={busy}>{busy ? 'Preparing…' : 'Set up MFA'}</button>
+        <div className="mfa-settings">
+          <div className={`mfa-status-banner ${security.mfaEnabled ? 'is-enabled' : ''}`}>
+            {security.mfaEnabled ? <ShieldCheck size={19} /> : <Shield size={19} />}
+            <div>
+              <strong>{security.mfaEnabled ? 'MFA is enabled' : 'MFA is not enabled'}</strong>
+              <p>
+                {security.mfaEnabled
+                  ? `Your account uses ${security.mfaMethod === 'email' ? 'email verification codes' : 'an authenticator app'} for sign-in.`
+                  : 'Set up multi-factor authentication to secure your account.'}
+              </p>
             </div>
-          ) : (
-            <form className="security-form" onSubmit={confirmSetup}>
-              <div className="settings-note">Add this secret to your authenticator app. Keep it private; it will only be shown during setup.</div>
-              <label>Setup key<code className="mfa-secret">{secret}</code></label>
-              <label>6-digit authenticator code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label>
-              <div className="security-actions">
-                <button type="button" className="portal-secondary" onClick={() => { setSecret(''); setCode('') }}><X size={15} /> Cancel setup</button>
-                <button className="portal-primary" disabled={busy}>{busy ? 'Verifying…' : 'Verify and enable'}</button>
+          </div>
+
+          {security.mfaEnabled ? (
+            <article className="settings-card">
+              <div className="settings-card-heading">
+                <div><h1>Multi-Factor Authentication</h1><p>Confirm your identity before disabling this security feature.</p></div>
+                <span className="portal-status-pill">Enabled</span>
               </div>
-            </form>
+              <form className="security-form mfa-verification-form" onSubmit={disableMfa}>
+                <label>Current password<input type="password" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /></label>
+                {security.mfaMethod === 'email' && !disableEmailCodeSent ? (
+                  <button type="button" className="portal-secondary" onClick={sendDisableEmailCode} disabled={busy}>
+                    {busy ? 'Sending code…' : 'Send email verification code'}
+                  </button>
+                ) : (
+                  <label>
+                    {security.mfaMethod === 'email' ? 'Email verification code' : 'Authenticator code'}
+                    <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+                  </label>
+                )}
+                <button className="portal-danger-button" disabled={busy || (security.mfaMethod === 'email' && !disableEmailCodeSent)}>
+                  {busy ? 'Updating…' : 'Disable MFA'}
+                </button>
+              </form>
+            </article>
+          ) : (
+            <article className="settings-card mfa-setup-card">
+              <div className="settings-card-heading">
+                <div>
+                  <h1>Setup Multi-Factor Authentication</h1>
+                  <p>Add an extra layer of security to your account with MFA. Choose between Email OTP or Authenticator App.</p>
+                </div>
+              </div>
+
+              {emailSetupPending ? (
+                <form className="security-form mfa-verification-form" onSubmit={confirmSetup}>
+                  <p className="settings-note">Enter the 6-digit code sent to your account email. The code expires in 10 minutes.</p>
+                  <label>Email verification code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label>
+                  <div className="security-actions">
+                    <button type="button" className="portal-secondary" onClick={() => { setEmailSetupPending(false); setCode('') }}><X size={15} /> Cancel setup</button>
+                    <button className="portal-primary" disabled={busy}>{busy ? 'Verifying…' : 'Verify and enable'}</button>
+                  </div>
+                </form>
+              ) : secret ? (
+                <form className="security-form mfa-verification-form" onSubmit={confirmSetup}>
+                  <p className="settings-note">Add this secret to your authenticator app. Keep it private; it will only be shown during setup.</p>
+                  <label>Setup key<code className="mfa-secret">{secret}</code></label>
+                  <label>6-digit authenticator code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label>
+                  <div className="security-actions">
+                    <button type="button" className="portal-secondary" onClick={() => { setSecret(''); setCode('') }}><X size={15} /> Cancel setup</button>
+                    <button className="portal-primary" disabled={busy}>{busy ? 'Verifying…' : 'Verify and enable'}</button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <h2 className="mfa-method-heading">Select MFA Method</h2>
+                  <div className="mfa-method-grid">
+                    <button
+                      type="button"
+                      aria-pressed={selectedMfaMethod === 'email'}
+                      className={`mfa-method-option ${selectedMfaMethod === 'email' ? 'selected' : ''}`}
+                      onClick={() => setSelectedMfaMethod('email')}
+                    >
+                      <Mail size={24} />
+                      <span><strong>Email OTP</strong><small>Get codes via email</small></span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={selectedMfaMethod === 'authenticator'}
+                      className={`mfa-method-option ${selectedMfaMethod === 'authenticator' ? 'selected' : ''}`}
+                      onClick={() => setSelectedMfaMethod('authenticator')}
+                    >
+                      <Smartphone size={24} />
+                      <span><strong>Authenticator App</strong><small>Use Google/Microsoft Authenticator</small></span>
+                    </button>
+                  </div>
+                  <button
+                    className="portal-secondary mfa-setup-action"
+                    onClick={() => beginSetup(selectedMfaMethod)}
+                    disabled={busy}
+                  >
+                    {busy
+                      ? 'Preparing setup…'
+                      : selectedMfaMethod === 'email'
+                        ? 'Setup Email MFA'
+                        : 'Setup Authenticator App'}
+                  </button>
+                </>
+              )}
+            </article>
           )}
-        </article>
+        </div>
       )}
 
       {tab === 'password' && (

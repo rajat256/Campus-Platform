@@ -6,8 +6,24 @@ import { isDatabaseConnected } from '../config/db.js'
 import { store, findUserByEmail, createId } from '../store.js'
 import { createMfaChallengeToken, createToken, verifyMfaChallengeToken } from '../middleware/auth.js'
 import { decryptTotpSecret, verifyTotp } from '../utils/totp.js'
+import { createEmailOtp, LOGIN_EMAIL_OTP_TTL_MS, verifyEmailOtp } from '../utils/emailOtp.js'
+import { sendMfaEmailCode } from '../services/securityEmailService.js'
 import { AppError, successResponse } from '../utils/apiResponse.js'
 import { toSafeUser } from '../utils/safeUser.js'
+
+async function sendLoginMfaEmailCode(user) {
+  const otp = createEmailOtp(Date.now(), LOGIN_EMAIL_OTP_TTL_MS)
+  await sendMfaEmailCode({
+    email: user.email,
+    name: user.name,
+    code: otp.code,
+    purpose: 'login',
+    expiresInMinutes: LOGIN_EMAIL_OTP_TTL_MS / 60000
+  })
+  user.mfaEmailCodeHash = otp.hash
+  user.mfaEmailCodeExpiresAt = otp.expiresAt
+  if (typeof user.save === 'function') await user.save()
+}
 
 export async function register(req, res, next) {
   try {
@@ -122,9 +138,12 @@ export async function login(req, res, next) {
       }
 
       if (user.mfaEnabled) {
+        const mfaMethod = user.mfaMethod || 'authenticator'
+        if (mfaMethod === 'email') await sendLoginMfaEmailCode(user)
         return successResponse(res, {
           requiresMfa: true,
-          challengeToken: createMfaChallengeToken(user)
+          challengeToken: createMfaChallengeToken(user),
+          mfaMethod
         }, 'Multi-factor authentication required')
       }
 
@@ -135,7 +154,8 @@ export async function login(req, res, next) {
     }
 
     // Database Connected Mode
-    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+passwordHash +mfaSecret')
+    const user = await User.findOne({ email: email.toLowerCase().trim() })
+      .select('+passwordHash +mfaSecret +mfaEmailCodeHash +mfaEmailCodeExpiresAt')
     if (!user) {
       throw new AppError('Invalid email or password.', 401)
     }
@@ -149,9 +169,12 @@ export async function login(req, res, next) {
     }
 
     if (user.mfaEnabled) {
+      const mfaMethod = user.mfaMethod || 'authenticator'
+      if (mfaMethod === 'email') await sendLoginMfaEmailCode(user)
       return successResponse(res, {
         requiresMfa: true,
-        challengeToken: createMfaChallengeToken(user)
+        challengeToken: createMfaChallengeToken(user),
+        mfaMethod
       }, 'Multi-factor authentication required')
     }
 
@@ -183,21 +206,37 @@ export async function verifyMfaLogin(req, res, next) {
 
     let user
     if (isDatabaseConnected()) {
-      user = await User.findById(decoded.sub).select('+mfaSecret')
+      user = await User.findById(decoded.sub)
+        .select('+mfaSecret +mfaEmailCodeHash +mfaEmailCodeExpiresAt')
     } else {
       user = store.users.find((item) => (item._id || item.id) === decoded.sub)
     }
-    if (!user || !user.mfaEnabled || !user.mfaSecret) {
+    if (!user || !user.mfaEnabled) {
       throw new AppError('Multi-factor authentication is not enabled for this account.', 401)
     }
 
-    let secret
-    try {
-      secret = decryptTotpSecret(user.mfaSecret)
-    } catch {
-      throw new AppError('Multi-factor authentication is temporarily unavailable.', 500)
+    if ((user.mfaMethod || 'authenticator') === 'email') {
+      if (!verifyEmailOtp(
+        req.body.code,
+        user.mfaEmailCodeHash,
+        user.mfaEmailCodeExpiresAt
+      )) {
+        throw new AppError('The email verification code is incorrect or expired.', 401)
+      }
+      user.mfaEmailCodeHash = undefined
+      user.mfaEmailCodeExpiresAt = undefined
+    } else {
+      if (!user.mfaSecret) {
+        throw new AppError('Multi-factor authentication is temporarily unavailable.', 500)
+      }
+      let secret
+      try {
+        secret = decryptTotpSecret(user.mfaSecret)
+      } catch {
+        throw new AppError('Multi-factor authentication is temporarily unavailable.', 500)
+      }
+      if (!verifyTotp(secret, req.body.code)) throw new AppError('The verification code is incorrect.', 401)
     }
-    if (!verifyTotp(secret, req.body.code)) throw new AppError('The verification code is incorrect.', 401)
 
     if (isDatabaseConnected()) {
       user.lastLoginAt = new Date()

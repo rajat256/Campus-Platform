@@ -1239,6 +1239,108 @@ body {
   letter-spacing: .12em;
 }
 
+.mfa-settings {
+  display: grid;
+  gap: 16px;
+}
+
+.mfa-status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 14px 18px;
+  border: 1px solid #dce3f4;
+  border-radius: 12px;
+  background: #fff;
+  color: #172875;
+}
+
+.mfa-status-banner > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.mfa-status-banner strong {
+  display: block;
+  color: #15204e;
+  font-size: 15px;
+}
+
+.mfa-status-banner p {
+  margin: 4px 0 0;
+  color: #586785;
+  font-size: 13px;
+}
+
+.mfa-status-banner.is-enabled {
+  border-color: #b7e6cc;
+  color: #147344;
+}
+
+.mfa-method-heading {
+  margin: 0 0 12px;
+  color: #17214a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mfa-method-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mfa-method-option {
+  display: flex;
+  min-height: 78px;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid #dce3f4;
+  border-radius: 11px;
+  background: #fff;
+  color: #172875;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.mfa-method-option.selected {
+  border: 2px solid #172875;
+  background: #e9eaf1;
+}
+
+.mfa-method-option > svg {
+  flex: 0 0 auto;
+}
+
+.mfa-method-option span {
+  display: grid;
+  gap: 4px;
+}
+
+.mfa-method-option strong {
+  color: #15204e;
+  font-size: 14px;
+}
+
+.mfa-method-option small {
+  color: #586785;
+  font-size: 12px;
+}
+
+.mfa-setup-action {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.mfa-verification-form {
+  display: grid;
+  gap: 15px;
+}
+
 .security-actions {
   display: flex;
   justify-content: flex-end;
@@ -1506,6 +1608,34 @@ body {
   color: #a7b3c8;
 }
 
+.dark .mfa-status-banner,
+.dark .mfa-method-option {
+  border-color: #34415b;
+  background: #111a2b;
+  color: #a5b4fc;
+}
+
+.dark .mfa-status-banner strong,
+.dark .mfa-method-heading,
+.dark .mfa-method-option strong {
+  color: #e5edf9;
+}
+
+.dark .mfa-status-banner p,
+.dark .mfa-method-option small {
+  color: #a7b3c8;
+}
+
+.dark .mfa-status-banner.is-enabled {
+  border-color: #265b41;
+  color: #6ee7a5;
+}
+
+.dark .mfa-method-option.selected {
+  border-color: #818cf8;
+  background: #242d52;
+}
+
 .dark .settings-page .portal-primary {
   border-color: #6366f1;
   background: #4f46e5;
@@ -1671,6 +1801,10 @@ body {
   .security-setup-start {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .mfa-method-grid {
+    grid-template-columns: 1fr;
   }
 
   .settings-setup-start .portal-primary {

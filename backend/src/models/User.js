@@ -55,12 +55,38 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
+    mfaMethod: {
+      type: String,
+      enum: ['authenticator', 'email'],
+      default: 'authenticator'
+    },
     mfaSecret: {
       type: String,
       select: false
     },
     pendingMfaSecret: {
       type: String,
+      select: false
+    },
+    pendingMfaMethod: {
+      type: String,
+      enum: ['authenticator', 'email'],
+      select: false
+    },
+    pendingMfaEmailCodeHash: {
+      type: String,
+      select: false
+    },
+    pendingMfaEmailCodeExpiresAt: {
+      type: Date,
+      select: false
+    },
+    mfaEmailCodeHash: {
+      type: String,
+      select: false
+    },
+    mfaEmailCodeExpiresAt: {
+      type: Date,
       select: false
     },
     lastLoginAt: {

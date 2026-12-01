@@ -4,7 +4,8 @@ import {
   changePassword,
   disableMfa,
   enableMfa,
-  getSecuritySettings
+  getSecuritySettings,
+  sendMfaDisableCode
 } from '../controllers/accountController.js'
 import { requireAuth } from '../middleware/auth.js'
 import { body } from 'express-validator'
@@ -28,7 +29,18 @@ router.post(
   ],
   changePassword
 )
-router.post('/mfa/setup', requireAuth, authRateLimiter, beginMfaSetup)
+router.post(
+  '/mfa/setup',
+  requireAuth,
+  authRateLimiter,
+  allowOnlyBodyFields(['method']),
+  [
+    body('method').optional().isIn(['authenticator', 'email']).withMessage('Invalid multi-factor authentication method'),
+    validateRequest
+  ],
+  beginMfaSetup
+)
+router.post('/mfa/email-code', requireAuth, authRateLimiter, sendMfaDisableCode)
 router.post(
   '/mfa/enable',
   requireAuth,

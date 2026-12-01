@@ -31,7 +31,7 @@ client.interceptors.response.use(
     apiError.status = error.response?.status
     apiError.reasons = data?.reasons || []
     apiError.errors = data?.errors || []
-    if (apiError.status >= 500 && typeof window !== 'undefined') {
+    if (apiError.status >= 500 && apiError.status !== 503 && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('campusconnect:server-error'))
     }
     throw apiError
@@ -134,8 +134,9 @@ export const api = {
   updatePrepProgress: (payload) => client.put('/preparation/progress', payload),
   getSecuritySettings: () => client.get('/account/security'),
   changePassword: (payload) => client.post('/account/password', payload),
-  beginMfaSetup: () => client.post('/account/mfa/setup'),
+  beginMfaSetup: (method = 'authenticator') => client.post('/account/mfa/setup', { method }),
   enableMfa: (code) => client.post('/account/mfa/enable', { code }),
+  sendMfaDisableCode: () => client.post('/account/mfa/email-code'),
   disableMfa: (payload) => client.post('/account/mfa/disable', payload),
   createMockInterview: (payload) => client.post('/mock-interviews', payload),
   getManagedMockInterviews: (params = {}) => client.get('/mock-interviews', { params }),
