@@ -553,8 +553,10 @@ export default function App() {
       )
       notify('Student academic records verified! Application permissions enabled.', 'success')
       refreshData()
+      return true
     } catch (err) {
       notify(err.message || 'Verification failed', 'error')
+      return false
     }
   }
 

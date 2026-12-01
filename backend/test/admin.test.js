@@ -29,7 +29,15 @@ test('admin can verify a student and see the updated status in the user director
       role: 'student',
       isActive: true,
       isAcademicVerified: false,
+      rollNumber: 'CSE2024001',
+      collegeName: 'Engineering College',
+      department: { _id: 'dept-cse', name: 'Computer Science & Engineering', code: 'CSE' },
+      branch: 'Computer Science & Engineering',
+      graduationBatch: 2027,
+      currentSemester: 6,
       cgpa: 8.1,
+      activeBacklogs: 0,
+      historicalBacklogs: 1,
       passwordHash: 'secret-hash',
       mfaSecret: 'encrypted-secret',
       pendingMfaSecret: 'pending-secret',
@@ -53,6 +61,10 @@ test('admin can verify a student and see the updated status in the user director
     await getUsers({ query: {} }, usersResponse, (error) => { throw error })
     assert.equal(usersResponse.body.data[0].profile.isAcademicVerified, true)
     assert.equal(usersResponse.body.data[0].profile.cgpa, 8.1)
+    assert.equal(usersResponse.body.data[0].profile.rollNumber, 'CSE2024001')
+    assert.equal(usersResponse.body.data[0].profile.department.code, 'CSE')
+    assert.equal(usersResponse.body.data[0].profile.graduationBatch, 2027)
+    assert.equal(usersResponse.body.data[0].profile.activeBacklogs, 0)
     assert.doesNotMatch(JSON.stringify(usersResponse.body), /secret-hash|encrypted-secret|pending-secret|reset-token/)
   } finally {
     store.users = previousUsers

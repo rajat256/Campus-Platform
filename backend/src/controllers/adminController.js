@@ -44,10 +44,19 @@ export async function getUsers(req, res, next) {
       let filtered = store.users.map((u) => {
         const safe = toSafeUser(u)
         if (safe.role === 'student') {
-          safe.profile = safe.profile || {
-            _id: safe._id || safe.id,
-            cgpa: safe.cgpa,
-            isAcademicVerified: safe.isAcademicVerified
+          safe.profile = {
+            _id: safe.profile?._id || safe._id || safe.id,
+            rollNumber: safe.profile?.rollNumber ?? safe.rollNumber,
+            collegeName: safe.profile?.collegeName ?? safe.collegeName,
+            department: safe.profile?.department ?? safe.department,
+            branch: safe.profile?.branch ?? safe.branch,
+            graduationBatch: safe.profile?.graduationBatch ?? safe.graduationBatch,
+            currentSemester: safe.profile?.currentSemester ?? safe.currentSemester,
+            cgpa: safe.profile?.cgpa ?? safe.cgpa,
+            activeBacklogs: safe.profile?.activeBacklogs ?? safe.activeBacklogs,
+            historicalBacklogs: safe.profile?.historicalBacklogs ?? safe.historicalBacklogs,
+            isAcademicVerified: safe.profile?.isAcademicVerified ?? safe.isAcademicVerified,
+            ...safe.profile
           }
         }
         return safe
@@ -81,7 +90,8 @@ export async function getUsers(req, res, next) {
     const studentIds = users.filter((user) => user.role === 'student').map((user) => user._id)
     const profiles = studentIds.length
       ? await StudentProfile.find({ user: { $in: studentIds } })
-        .select('user cgpa activeBacklogs historicalBacklogs isAcademicVerified verifiedAt')
+        .select('user rollNumber collegeName department branch graduationBatch currentSemester cgpa activeBacklogs historicalBacklogs isAcademicVerified verifiedAt')
+        .populate('department', 'name code')
         .lean()
       : []
     const profileByUserId = new Map(profiles.map((profile) => [profile.user.toString(), profile]))

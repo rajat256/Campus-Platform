@@ -1,10 +1,12 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   Search,
   CheckCircle2,
   ShieldCheck,
   GraduationCap,
-  UserCheck
+  UserCheck,
+  Eye,
+  X
 } from 'lucide-react'
 
 export default function UserManagement({
@@ -14,6 +16,42 @@ export default function UserManagement({
 }) {
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('ALL')
+  const [selectedStudent, setSelectedStudent] = useState(null)
+  const [verifyingStudent, setVerifyingStudent] = useState(false)
+  const [verificationError, setVerificationError] = useState('')
+
+  useEffect(() => {
+    if (!selectedStudent) return undefined
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !verifyingStudent) {
+        setSelectedStudent(null)
+        setVerificationError('')
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selectedStudent, verifyingStudent])
+
+  const handleVerifyStudent = async () => {
+    if (!selectedStudent || verifyingStudent) return
+
+    setVerifyingStudent(true)
+    setVerificationError('')
+    try {
+      const result = await onVerifyStudent(selectedStudent._id || selectedStudent.id)
+      if (result === false) {
+        setVerificationError('Verification failed. Please review the student record and try again.')
+        return
+      }
+      setSelectedStudent(null)
+    } catch (error) {
+      setVerificationError(error.message || 'Verification failed. Please try again.')
+    } finally {
+      setVerifyingStudent(false)
+    }
+  }
 
   const filtered = users.filter((u) => {
     const matchesSearch =
@@ -120,7 +158,8 @@ export default function UserManagement({
                       {isStudent ? (
                         isVerified ? (
                           <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Verified (CGPA: {user.profile?.cgpa || user.cgpa || '7.8'})
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Verified
+                            {(user.profile?.cgpa ?? user.cgpa) != null && ` (CGPA: ${user.profile?.cgpa ?? user.cgpa})`}
                           </span>
                         ) : (
                           <span className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
@@ -134,10 +173,15 @@ export default function UserManagement({
                     <td className="p-4 text-right space-x-2">
                       {isStudent && !isVerified && (
                         <button
-                          onClick={() => onVerifyStudent(user._id || user.id)}
+                          onClick={() => {
+                            setSelectedStudent(user)
+                            setVerificationError('')
+                          }}
                           className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition cursor-pointer"
                         >
-                          Verify Academics
+                          <span className="inline-flex items-center gap-1">
+                            <Eye className="w-3 h-3" /> Review Academics
+                          </span>
                         </button>
                       )}
                       <button
@@ -158,6 +202,119 @@ export default function UserManagement({
           </table>
         </div>
       </div>
+
+      {selectedStudent && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !verifyingStudent) {
+              setSelectedStudent(null)
+              setVerificationError('')
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="student-academic-review-title"
+            aria-describedby="student-academic-review-description"
+            className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden"
+          >
+            <header className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between bg-slate-50/70 dark:bg-slate-950/50">
+              <div>
+                <h2 id="student-academic-review-title" className="text-lg font-bold text-slate-900 dark:text-white">
+                  Review Student Academics
+                </h2>
+                <p id="student-academic-review-description" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Check the submitted academic details before confirming verification.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedStudent(null)
+                  setVerificationError('')
+                }}
+                disabled={verifyingStudent}
+                aria-label="Close academic review"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </header>
+
+            <div className="p-5 sm:p-6 space-y-5 max-h-[65vh] overflow-y-auto">
+              <div className="rounded-2xl border border-indigo-100 dark:border-indigo-500/20 bg-indigo-50/60 dark:bg-indigo-500/5 p-4">
+                <h3 className="font-semibold text-sm text-slate-900 dark:text-white">{selectedStudent.name}</h3>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{selectedStudent.email}</p>
+                {selectedStudent.phone && (
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{selectedStudent.phone}</p>
+                )}
+              </div>
+
+              {selectedStudent.profile ? (
+                <div>
+                  <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Academic Record
+                  </h3>
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {[
+                      ['Roll number', selectedStudent.profile.rollNumber],
+                      ['College', selectedStudent.profile.collegeName],
+                      ['Department', typeof selectedStudent.profile.department === 'object'
+                        ? [selectedStudent.profile.department?.name, selectedStudent.profile.department?.code].filter(Boolean).join(' · ')
+                        : selectedStudent.profile.department],
+                      ['Branch', selectedStudent.profile.branch],
+                      ['Graduation batch', selectedStudent.profile.graduationBatch],
+                      ['Current semester', selectedStudent.profile.currentSemester],
+                      ['CGPA', selectedStudent.profile.cgpa],
+                      ['Active backlogs', selectedStudent.profile.activeBacklogs],
+                      ['Historical backlogs', selectedStudent.profile.historicalBacklogs]
+                    ].map(([label, value]) => (
+                      <div key={label} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 p-3">
+                        <dt className="text-[11px] text-slate-500 dark:text-slate-400">{label}</dt>
+                        <dd className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          {value === null || value === undefined || value === '' ? 'Not provided' : value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ) : (
+                <p className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-300">
+                  This student has no academic profile to review, so verification is unavailable.
+                </p>
+              )}
+
+              {verificationError && (
+                <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">{verificationError}</p>
+              )}
+            </div>
+
+            <footer className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={verifyingStudent}
+                onClick={() => {
+                  setSelectedStudent(null)
+                  setVerificationError('')
+                }}
+                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleVerifyStudent}
+                disabled={verifyingStudent || !selectedStudent.profile}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {verifyingStudent ? 'Verifying...' : 'Confirm Academic Verification'}
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
